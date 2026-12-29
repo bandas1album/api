@@ -29,7 +29,7 @@ function bandas_import_column_map() {
 		'country'   => 'País',
 		'cover_url' => 'Capa (URL)',
 		'tracklist' => 'Faixas',
-		'afiliado'  => 'Afiliado',
+		'amazon'    => 'Afiliado',    // a chave precisa bater com links.amazon
 		'deezer'    => 'Deezer',
 		'lastfm'    => 'Last.fm',
 		'spotify'   => 'Spotify',
@@ -463,7 +463,7 @@ add_action( 'wp_ajax_bandas_import_batch', function () {
 	bandas_import_load_media_includes();
 
 	foreach ( $slice as $i => $row ) {
-		$linha = $offset + $i + 2; // +2 compensa cabeçalho e index 0
+		$linha = $i + 2; // $i já é o índice absoluto; +2 compensa cabeçalho e index 0
 		$log[] = bandas_import_process_row( $linha, $row );
 	}
 
@@ -542,6 +542,40 @@ function bandas_import_field( $row, $map, $key ) {
 	return trim( (string) $row[ $col ] );
 }
 
+/**
+ * Álbum já cadastrado com o mesmo título E artista. Só o título não basta:
+ * bandas diferentes têm discos homônimos.
+ */
+function bandas_import_find_existing( $title, $artist ) {
+	global $wpdb;
+
+	$normalize = function ( $text ) {
+		return strtolower( remove_accents( trim( api_decode_text( $text ) ) ) );
+	};
+
+	$ids = $wpdb->get_col( $wpdb->prepare(
+		"SELECT ID FROM {$wpdb->posts}
+		 WHERE post_type = %s
+		   AND post_status IN ('publish', 'draft', 'pending', 'future', 'private')
+		   AND post_title IN (%s, %s)
+		 ORDER BY ID ASC",
+		BANDAS_IMPORT_POST_TYPE,
+		$title,
+		esc_html( $title )
+	) );
+
+	$artist = $normalize( $artist );
+	foreach ( $ids as $id ) {
+		$other = $normalize( get_post_meta( $id, 'artist', true ) );
+		// sem artista de um dos lados não dá pra distinguir: trata como duplicado
+		if ( '' === $artist || '' === $other || $artist === $other ) {
+			return get_post( $id );
+		}
+	}
+
+	return null;
+}
+
 function bandas_import_process_row( $linha, $row ) {
 	$map = bandas_import_column_map();
 	$title = bandas_import_field( $row, $map, 'title' );
@@ -551,15 +585,17 @@ function bandas_import_process_row( $linha, $row ) {
 	}
 
 	// evita duplicar
-	$existing = get_page_by_title( $title, OBJECT, BANDAS_IMPORT_POST_TYPE );
+	$existing = bandas_import_find_existing( $title, bandas_import_field( $row, $map, 'artist' ) );
 	if ( $existing ) {
-		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'pulado', 'detalhe' => 'já existe (post ' . $existing->ID . ')' );
+		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'pulado', 'detalhe' => 'já existe (post ' . $existing->ID . ', ' . $existing->post_status . ')' );
 	}
 
+	// Nasce como rascunho e só é publicado no fim: publicar antes das metas dispara
+	// a revalidação do front com o álbum ainda vazio.
 	$post_id = wp_insert_post( array(
 		'post_type'   => BANDAS_IMPORT_POST_TYPE,
-		'post_title'  => $title,
-		'post_status' => 'publish',
+		'post_title'  => wp_slash( $title ),
+		'post_status' => 'draft',
 	), true );
 
 	if ( is_wp_error( $post_id ) ) {
@@ -570,8 +606,8 @@ function bandas_import_process_row( $linha, $row ) {
 	update_post_meta( $post_id, 'label', bandas_import_field( $row, $map, 'label' ) );
 	update_post_meta( $post_id, 'released', bandas_import_parse_released( bandas_import_field( $row, $map, 'released' ) ) );
 	api_sync_released_year( $post_id );
-	update_post_meta( $post_id, 'tracklist', bandas_import_parse_tracklist( bandas_import_field( $row, $map, 'tracklist' ) ) );
-	update_post_meta( $post_id, 'links', bandas_import_build_links( $row, $map ) );
+	api_update_json_meta( $post_id, 'tracklist', bandas_import_parse_tracklist( bandas_import_field( $row, $map, 'tracklist' ) ) );
+	api_update_json_meta( $post_id, 'links', bandas_import_build_links( $row, $map ) );
 
 	// taxonomias — busca o termo pelo nome; se não existir, cria
 	$genre_names = bandas_import_split_multi( bandas_import_field( $row, $map, 'genre' ) );
@@ -597,10 +633,16 @@ function bandas_import_process_row( $linha, $row ) {
 	if ( $cover_url ) {
 		$attachment_id = media_sideload_image( $cover_url, $post_id, $title, 'id' );
 		if ( is_wp_error( $attachment_id ) ) {
-			$detalhe .= ' (capa falhou: ' . $attachment_id->get_error_message() . ')';
-		} else {
-			update_post_meta( $post_id, 'cover', $attachment_id );
+			// sem a capa, fica como rascunho para revisão
+			$detalhe .= ' (mantido como rascunho; capa falhou: ' . esc_html( $attachment_id->get_error_message() ) . ')';
+			return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'criado', 'detalhe' => $detalhe );
 		}
+		update_post_meta( $post_id, 'cover', $attachment_id );
+	}
+
+	$published = wp_update_post( array( 'ID' => $post_id, 'post_status' => 'publish' ), true );
+	if ( is_wp_error( $published ) ) {
+		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'erro', 'detalhe' => $detalhe . ' (ficou como rascunho: ' . esc_html( $published->get_error_message() ) . ')' );
 	}
 
 	return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'criado', 'detalhe' => $detalhe );

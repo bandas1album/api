@@ -55,6 +55,17 @@ function api_permission_logged_in() {
   return is_user_logged_in();
 }
 
+/**
+ * Envio de álbum: exige login e limita uploads (o cadastro de usuários é aberto).
+ */
+function api_permission_album_submit() {
+  if (!is_user_logged_in()) {
+    return false;
+  }
+
+  return api_rate_limit('album_submit', 10, HOUR_IN_SECONDS);
+}
+
 function api_permission_rate_limited_public($request) {
   $route = $request instanceof WP_REST_Request ? $request->get_route() : 'public';
   $limit = api_rate_limit('route_' . $route, 30, 60);

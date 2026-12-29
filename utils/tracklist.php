@@ -1,6 +1,17 @@
 <?php
 
 /**
+ * Grava um valor como JSON em post meta.
+ *
+ * update_post_meta() remove barras invertidas (wp_unslash); sem wp_slash(), aspas
+ * (\") e quebras de linha (\n) corrompem o JSON salvo.
+ */
+function api_update_json_meta($post_id, $key, $value) {
+  $json = is_string($value) ? $value : wp_json_encode($value, JSON_UNESCAPED_UNICODE);
+  return update_post_meta($post_id, $key, wp_slash($json));
+}
+
+/**
  * Extrai um YouTube video ID a partir de URL ou ID puro.
  */
 function api_extract_youtube_id($input) {

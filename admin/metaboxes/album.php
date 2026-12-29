@@ -123,11 +123,7 @@ function render_album_details_metabox($post) {
         if (!empty($recovered)) {
             $tracklist = $recovered;
             $tracklist_recovered = true;
-            update_post_meta(
-                $post->ID,
-                'tracklist',
-                wp_json_encode($recovered, JSON_UNESCAPED_UNICODE)
-            );
+            api_update_json_meta($post->ID, 'tracklist', $recovered);
         }
     }
 
@@ -445,7 +441,7 @@ add_action('save_post', function ($post_id) {
         }
         $links[$platform] = $url !== '' ? esc_url_raw($url) : null;
     }
-    update_post_meta($post_id, 'links', wp_json_encode($links));
+    api_update_json_meta($post_id, 'links', $links);
 
     if (array_key_exists('spotify_embed', $_POST)) {
         $embed = api_normalize_spotify_embed(wp_unslash($_POST['spotify_embed'] ?? ''));
@@ -480,7 +476,7 @@ add_action('save_post', function ($post_id) {
         $existing = api_normalize_album_tracklist(get_post_meta($post_id, 'tracklist', true));
 
         if (!empty($tracklist)) {
-            update_post_meta($post_id, 'tracklist', wp_json_encode($tracklist, JSON_UNESCAPED_UNICODE));
+            api_update_json_meta($post_id, 'tracklist', $tracklist);
         } elseif (empty($existing)) {
             // Post realmente sem faixas — ok gravar vazio
             update_post_meta($post_id, 'tracklist', '[]');
@@ -499,7 +495,7 @@ add_action('save_post', function ($post_id) {
         $existing_credits = api_normalize_album_credits(get_post_meta($post_id, 'credits', true));
 
         if (!empty($credits) || empty($existing_credits)) {
-            update_post_meta($post_id, 'credits', wp_json_encode($credits, JSON_UNESCAPED_UNICODE));
+            api_update_json_meta($post_id, 'credits', $credits);
             api_sync_credit_person_ids($post_id);
         }
     }

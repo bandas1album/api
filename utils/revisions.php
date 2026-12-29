@@ -78,7 +78,7 @@ add_action('wp_restore_post_revision', function ($post_id, $revision_id) {
     if ($value === '' || $value === false || $value === null) {
       continue;
     }
-    update_post_meta($post_id, $key, $value);
+    update_post_meta($post_id, $key, wp_slash($value));
   }
 
   if (function_exists('api_sync_released_year')) {

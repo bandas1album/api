@@ -35,7 +35,7 @@ function api_album_post($request) {
       'artist' => $artist,
       'genres' => $genres,
       'released' => $released,
-      'tracklist' => wp_json_encode($tracklist),
+      'tracklist' => wp_slash(wp_json_encode($tracklist, JSON_UNESCAPED_UNICODE)),
     ],
   ]);
 
@@ -74,6 +74,6 @@ add_action('rest_api_init', function () {
   register_rest_route('api', '/album', [
     'methods' => WP_REST_Server::CREATABLE,
     'callback' => 'api_album_post',
-    'permission_callback' => 'api_permission_logged_in',
+    'permission_callback' => 'api_permission_album_submit',
   ]);
 });
