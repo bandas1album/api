@@ -57,6 +57,7 @@ function api_album_get_by_slug($request) {
     'description' => api_album_description($album),
     'meta_description' => api_get_album_meta_description($album->ID),
     'cover' => $cover_url,
+    'cover_webp' => api_album_webp_url($album->ID, 'large'),
     'artist' => api_decode_text(get_post_meta($album->ID, 'artist', true)),
     'genres' => $genres,
     'released' => get_post_meta($album->ID, 'released', true),

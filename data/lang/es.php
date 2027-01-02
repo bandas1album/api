@@ -50,6 +50,11 @@ return [
     'Discover %s albums by bands and artists who released only one album in their career. Find hidden gems on One Album Bands.' => 'Descubre álbumes de %s de bandas y artistas que lanzaron un solo álbum en su carrera. Encuentra joyas ocultas en Bandas 1 Álbum.',
     'Discover albums released in %s by bands and artists who never made a second one. Find hidden gems on One Album Bands.' => 'Descubre álbumes lanzados en %s por bandas y artistas que nunca grabaron un segundo. Encuentra joyas ocultas en Bandas 1 Álbum.',
     'Discover the albums %s played on or worked on, by bands and artists who released only one album. Find hidden gems on One Album Bands.' => 'Descubre los álbumes en los que participó %s, de bandas y artistas que lanzaron un solo álbum. Encuentra joyas ocultas en Bandas 1 Álbum.',
+    'Your current password is incorrect.' => 'La contraseña actual no es correcta.',
+    'Enter your name.' => 'Escribe tu nombre.',
+    'We could not save it. Try again.' => 'No se pudo guardar. Inténtalo de nuevo.',
+    'This account manages the site and can only be deleted in the dashboard.' => 'Esta cuenta administra el sitio y solo se puede eliminar en el panel.',
+    'We could not delete the account. Try again.' => 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
   ],
   'countries' => [
     'africa-do-sul' => 'Sudáfrica', 'alemanha' => 'Alemania', 'argentina' => 'Argentina',

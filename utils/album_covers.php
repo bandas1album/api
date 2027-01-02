@@ -159,6 +159,7 @@ function api_album_list_items(array $posts) {
       'slug' => $post->post_name,
       'cover' => $covers[$post_id] ?? null,
       'cover_card' => api_album_card_cover_url($post_id),
+      'cover_webp' => api_album_webp_url($post_id, 'card'),
       'released' => $released ? (string) $released : null,
       'country' => $country ? [
         'title' => api_term_title($country->slug, $country->name),
