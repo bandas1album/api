@@ -38,7 +38,7 @@ function api_rate_limit($bucket, $max = 5, $window = 900) {
   if ($count >= $max) {
     return new WP_Error(
       'rate_limited',
-      'Muitas tentativas. Tente novamente mais tarde.',
+      api_text('Muitas tentativas. Tente novamente mais tarde.', 'Too many attempts. Try again later.'),
       ['status' => 429]
     );
   }

@@ -7,7 +7,8 @@ function api_decode_text($text) {
   return html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 }
 
-function api_join_pt(array $items) {
+function api_join_list(array $items) {
+  $and = api_text(' e ', ' and ');
   $items = array_values(array_filter(array_map('trim', $items)));
   $count = count($items);
 
@@ -20,11 +21,11 @@ function api_join_pt(array $items) {
   }
 
   if ($count === 2) {
-    return $items[0] . ' e ' . $items[1];
+    return $items[0] . $and . $items[1];
   }
 
   $last = array_pop($items);
-  return implode(', ', $items) . ' e ' . $last;
+  return implode(', ', $items) . $and . $last;
 }
 
 function api_get_album_meta_description($album_id) {
@@ -38,14 +39,17 @@ function api_get_album_meta_description($album_id) {
 
   if ($genre_terms && !is_wp_error($genre_terms)) {
     foreach ($genre_terms as $term) {
-      $genres[] = api_decode_text($term->name);
+      $genres[] = api_term_title($term->slug, $term->name);
     }
   }
 
-  $genres_str = api_join_pt($genres);
+  $genres_str = api_join_list($genres);
 
   return sprintf(
-    '%s é o único álbum de %s, lançado em %s. Conheça e saiba onde ouvir e comprar essa pérola de %s no Bandas 1 Álbum.',
+    api_text(
+      '%s é o único álbum de %s, lançado em %s. Conheça e saiba onde ouvir e comprar essa pérola de %s no Bandas 1 Álbum.',
+      '%s is the only album by %s, released in %s. Discover this %s gem, see the tracklist and find out where to listen on One Album Bands.'
+    ),
     $title,
     $artist,
     $year,
@@ -70,28 +74,46 @@ function api_get_term_playlists($term_id) {
 
 function api_get_genre_meta_description($genre_name) {
   return sprintf(
-    'Descubra álbuns de %s de bandas e artistas que lançaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+    api_text(
+      'Descubra álbuns de %s de bandas e artistas que lançaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+      'Discover %s albums by bands and artists who released only one album in their career. Find hidden gems on One Album Bands.'
+    ),
     api_decode_text($genre_name)
   );
 }
 
 function api_get_year_meta_description($year) {
   return sprintf(
-    'Descubra álbuns lançados em %s por bandas e artistas que deixaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+    api_text(
+      'Descubra álbuns lançados em %s por bandas e artistas que deixaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+      'Discover albums released in %s by bands and artists who never made a second one. Find hidden gems on One Album Bands.'
+    ),
     $year
   );
 }
 
+/** "the Netherlands", "the United States": só dentro de frases em inglês. */
+function api_country_in_sentence($name) {
+  $with_article = ['Czech Republic', 'Netherlands', 'Philippines', 'Soviet Union', 'United Kingdom', 'United States'];
+  return in_array($name, $with_article, true) ? 'the ' . $name : $name;
+}
+
 function api_get_country_meta_description($country_name) {
   return sprintf(
-    'Descubra álbuns lançados em %s por bandas e artistas que deixaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
-    api_decode_text($country_name)
+    api_text(
+      'Descubra álbuns lançados em %s por bandas e artistas que deixaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+      'Discover albums released in %s by bands and artists who never made a second one. Find hidden gems on One Album Bands.'
+    ),
+    api_country_in_sentence(api_decode_text($country_name))
   );
 }
 
 function api_get_person_meta_description($person_name) {
   return sprintf(
-    'Descubra álbuns em que %s participou. Bandas e artistas que lançaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+    api_text(
+      'Descubra álbuns em que %s participou. Bandas e artistas que lançaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+      'Discover the albums %s played on or worked on, by bands and artists who released only one album. Find hidden gems on One Album Bands.'
+    ),
     api_decode_text($person_name)
   );
 }
@@ -112,7 +134,8 @@ function api_get_home_meta() {
   }
 
   return [
-    'content' => $content,
+    // A página inicial do WordPress é escrita em português.
+    'content' => api_text($content, ''),
     'description' => '',
   ];
 }

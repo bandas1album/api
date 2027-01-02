@@ -5,7 +5,7 @@ function api_album_patch_favorited($request) {
   $album_id = absint($request['album']);
 
   if (!$album_id) {
-    return new WP_Error('error', esc_html__('Álbum inválido.'), ['status' => 400]);
+    return new WP_Error('error', api_text('Álbum inválido.', 'Invalid album.'), ['status' => 400]);
   }
 
   $response = user_toggle_album($user_id, $album_id, 'favorited');

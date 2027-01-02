@@ -101,6 +101,10 @@ function api_insights_count_terms(array $rows, $field, $except = '') {
       $items[$slug]['count']++;
     }
   }
+  // O cache guarda os nomes em português; a tradução é por requisição.
+  foreach ($items as $slug => $item) {
+    $items[$slug]['title'] = api_term_title($item['slug'], $item['title']);
+  }
   return api_insights_sort($items);
 }
 
@@ -142,6 +146,11 @@ function api_insights_count_years(array $rows) {
   return $items;
 }
 
+function api_insights_first_title(array $terms) {
+  $slug = array_key_first($terms);
+  return $slug === null ? null : api_term_title((string) $slug, $terms[$slug]);
+}
+
 /** Mesmo álbum para todo mundo durante o dia; muda à meia-noite. */
 function api_insights_pearl(array $rows) {
   if (!$rows) {
@@ -166,8 +175,8 @@ function api_insights_pearl(array $rows) {
 
     return $album + [
       'year' => $row['year'] ?: null,
-      'country' => array_values($row['countries'])[0] ?? null,
-      'genres' => array_values($row['genres']),
+      'country' => api_insights_first_title($row['countries']),
+      'genres' => array_map('api_term_title', array_keys($row['genres']), $row['genres']),
       'tracks' => $row['tracks'],
     ];
   }
@@ -180,7 +189,7 @@ function api_get_insights($request) {
   $slug = sanitize_title($request['slug'] ?? '');
 
   if (!in_array($category, ['', 'genre', 'country', 'year'], true)) {
-    return new WP_Error('error', 'Categoria inválida.', ['status' => 400]);
+    return new WP_Error('error', api_text('Categoria inválida.', 'Invalid category.'), ['status' => 400]);
   }
 
   $all = api_insights_rows();
@@ -195,7 +204,7 @@ function api_get_insights($request) {
     }));
 
     if (!$rows) {
-      return new WP_Error('error', 'Nenhum álbum encontrado.', ['status' => 404]);
+      return new WP_Error('error', api_text('Nenhum álbum encontrado.', 'No albums found.'), ['status' => 404]);
     }
   }
 

@@ -4,7 +4,7 @@
 function api_user_get_albums($request) {
   $type = sanitize_key($request['type'] ?? 'favorited');
   if (!in_array($type, ['favorited', 'listened'], true)) {
-    return new WP_Error('error', 'Tipo inválido.', ['status' => 400]);
+    return new WP_Error('error', api_text('Tipo inválido.', 'Invalid type.'), ['status' => 400]);
   }
 
   $pagination = api_sanitize_pagination($request, 30);

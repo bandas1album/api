@@ -3,7 +3,7 @@
 function user_toggle_album($user_id, $album_id, $type) {
   $allowed = ['listened', 'favorited'];
   if (!in_array($type, $allowed, true)) {
-    return new WP_Error('error', 'Tipo inválido.', ['status' => 400]);
+    return new WP_Error('error', api_text('Tipo inválido.', 'Invalid type.'), ['status' => 400]);
   }
 
   $user_id = absint($user_id);

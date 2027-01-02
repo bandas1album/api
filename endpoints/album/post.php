@@ -22,7 +22,7 @@ function api_album_post($request) {
   $tracklist = api_normalize_album_tracklist($tracklist);
 
   if (empty($title) || empty($artist) || empty($released) || empty($files['cover'])) {
-    return new WP_Error('error', esc_html__('Preencha todos os campos para publicar este álbum.'), ['status' => 400]);
+    return new WP_Error('error', api_text('Preencha todos os campos para publicar este álbum.', 'Fill in all the fields to submit this album.'), ['status' => 400]);
   }
 
   $post_id = wp_insert_post([
@@ -59,14 +59,14 @@ function api_album_post($request) {
   if (!$mime || strpos($mime, 'image/') !== 0) {
     wp_delete_attachment($cover_id, true);
     wp_delete_post($post_id, true);
-    return new WP_Error('error', 'A capa deve ser uma imagem.', ['status' => 400]);
+    return new WP_Error('error', api_text('A capa deve ser uma imagem.', 'The cover must be an image.'), ['status' => 400]);
   }
 
   update_post_meta($post_id, 'cover', absint($cover_id));
 
   return rest_ensure_response([
     'id' => $post_id,
-    'message' => 'Álbum enviado para revisão.',
+    'message' => api_text('Álbum enviado para revisão.', 'Album sent for review.'),
   ]);
 }
 

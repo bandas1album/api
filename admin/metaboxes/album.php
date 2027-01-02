@@ -129,6 +129,10 @@ function render_album_details_metabox($post) {
 
     $credits   = api_normalize_album_credits(get_post_meta($post->ID, 'credits', true));
     $spotify_embed = (string) get_post_meta($post->ID, 'spotify_embed', true);
+    $description_en = (string) get_post_meta($post->ID, 'description_en', true);
+    if (trim($description_en) === '') {
+        $description_en = api_album_bundled_description($post->post_name, 'en');
+    }
 
     $link_platforms = ['amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia'];
     $released_input = bandas_album_released_for_input($released);
@@ -236,6 +240,14 @@ function render_album_details_metabox($post) {
         <p class="description">
             Aceita URL (<code>open.spotify.com/episode/…</code> ou <code>/show/…</code>) ou o HTML do iframe.
             Não use o campo de descrição do post — iframes são removidos no front por segurança.
+        </p>
+    </div>
+
+    <div class="album-field">
+        <label>Descrição em inglês</label>
+        <textarea name="description_en" rows="6" style="width:100%;"><?php echo esc_textarea($description_en); ?></textarea>
+        <p class="description">
+            Aparece na versão em inglês do site. Vazio: usa a tradução do tema, se houver, ou nenhum texto.
         </p>
     </div>
 
@@ -442,6 +454,15 @@ add_action('save_post', function ($post_id) {
         $links[$platform] = $url !== '' ? esc_url_raw($url) : null;
     }
     api_update_json_meta($post_id, 'links', $links);
+
+    if (array_key_exists('description_en', $_POST)) {
+        $description_en = wp_kses_post($_POST['description_en']);
+        if (trim(wp_unslash($description_en)) !== '') {
+            update_post_meta($post_id, 'description_en', $description_en);
+        } else {
+            delete_post_meta($post_id, 'description_en');
+        }
+    }
 
     if (array_key_exists('spotify_embed', $_POST)) {
         $embed = api_normalize_spotify_embed(wp_unslash($_POST['spotify_embed'] ?? ''));

@@ -14,7 +14,7 @@ function api_get_menu($request) {
 
   $allowed_types = ['album', 'genre', 'country', 'released', 'person'];
   if (!in_array($type, $allowed_types, true)) {
-    return new WP_Error('error', 'Tipo de menu inválido.', ['status' => 400]);
+    return new WP_Error('error', api_text('Tipo de menu inválido.', 'Invalid menu type.'), ['status' => 400]);
   }
 
   $response = [
@@ -64,7 +64,7 @@ function api_get_menu($request) {
     if (!is_wp_error($args)) {
       foreach ($args as $genre) {
         $response['data'][] = [
-          'title' => api_decode_text($genre->name),
+          'title' => api_term_title($genre->slug, $genre->name),
           'slug' => $genre->slug,
           'count' => $genre->count,
         ];
@@ -95,7 +95,7 @@ function api_get_menu($request) {
     if (!is_wp_error($args)) {
       foreach ($args as $country) {
         $response['data'][] = [
-          'title' => api_decode_text($country->name),
+          'title' => api_term_title($country->slug, $country->name),
           'slug' => $country->slug,
           'count' => $country->count,
         ];

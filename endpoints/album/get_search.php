@@ -37,6 +37,18 @@ function api_album_get_search($request) {
     'number' => 5,
   ]);
 
+  // "Germany" também encontra Alemanha.
+  $english = api_country_slugs_by_translated_name($q);
+  if ($english && !is_wp_error($countries)) {
+    $countries = array_merge($countries, get_terms([
+      'taxonomy' => 'country',
+      'slug' => $english,
+      'hide_empty' => true,
+      'exclude' => wp_list_pluck($countries, 'term_id'),
+    ]));
+    $countries = array_slice($countries, 0, 5);
+  }
+
   $albums = new WP_Query($args);
 
   while ($albums->have_posts()) {
@@ -54,7 +66,7 @@ function api_album_get_search($request) {
   if (!is_wp_error($genres)) {
     foreach ($genres as $genre) {
       $response['data']['genres'][] = [
-        'title' => api_decode_text($genre->name),
+        'title' => api_term_title($genre->slug, $genre->name),
         'slug' => $genre->slug,
       ];
     }
@@ -63,7 +75,7 @@ function api_album_get_search($request) {
   if (!is_wp_error($countries)) {
     foreach ($countries as $country) {
       $response['data']['countries'][] = [
-        'title' => api_decode_text($country->name),
+        'title' => api_term_title($country->slug, $country->name),
         'slug' => $country->slug,
       ];
     }

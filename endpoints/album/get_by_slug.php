@@ -4,13 +4,13 @@ function api_album_get_by_slug($request) {
   $slug = sanitize_title($request['slug'] ?? '');
 
   if ($slug === '') {
-    return new WP_Error('error', 'Álbum não encontrado', ['status' => 404]);
+    return new WP_Error('error', api_text('Álbum não encontrado', 'Album not found'), ['status' => 404]);
   }
 
   $album = get_page_by_path($slug, OBJECT, 'album');
 
   if (!$album || $album->post_status !== 'publish') {
-    return new WP_Error('error', 'Álbum não encontrado', ['status' => 404]);
+    return new WP_Error('error', api_text('Álbum não encontrado', 'Album not found'), ['status' => 404]);
   }
 
   $cover = get_post_meta($album->ID, 'cover', true);
@@ -22,7 +22,7 @@ function api_album_get_by_slug($request) {
   if (is_array($genre_terms)) {
     foreach ($genre_terms as $genre) {
       $genres[] = [
-        'title' => api_decode_text($genre->name),
+        'title' => api_term_title($genre->slug, $genre->name),
         'slug' => $genre->slug,
       ];
     }
@@ -33,7 +33,7 @@ function api_album_get_by_slug($request) {
   if (is_array($country_terms) && !empty($country_terms)) {
     $first = $country_terms[0];
     $country = [
-      'title' => api_decode_text($first->name),
+      'title' => api_term_title($first->slug, $first->name),
       'slug' => $first->slug,
     ];
   }
@@ -51,7 +51,7 @@ function api_album_get_by_slug($request) {
     'id' => $album->ID,
     'author' => $author ? api_decode_text($author->display_name) : '',
     'title' => api_decode_text($album->post_title),
-    'description' => $album->post_content,
+    'description' => api_album_description($album),
     'meta_description' => api_get_album_meta_description($album->ID),
     'cover' => $cover_url,
     'artist' => api_decode_text(get_post_meta($album->ID, 'artist', true)),

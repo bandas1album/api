@@ -40,10 +40,10 @@ function api_album_get_all($request) {
 
     $term = get_term_by('slug', $slug, 'genre');
     if ($term && !is_wp_error($term)) {
-      $title = api_decode_text($term->name);
+      $title = api_term_title($term->slug, $term->name);
       $response['meta']['context'] = [
         'type' => 'genre',
-        'page' => 'Gênero',
+        'page' => api_text('Gênero', 'Genre'),
         'title' => $title,
         'slug' => $term->slug,
         'description' => api_get_genre_meta_description($title),
@@ -63,10 +63,10 @@ function api_album_get_all($request) {
 
     $term = get_term_by('slug', $slug, 'country');
     if ($term && !is_wp_error($term)) {
-      $title = api_decode_text($term->name);
+      $title = api_term_title($term->slug, $term->name);
       $response['meta']['context'] = [
         'type' => 'country',
-        'page' => 'País de lançamento',
+        'page' => api_text('País de lançamento', 'Country'),
         'title' => $title,
         'slug' => $term->slug,
         'description' => api_get_country_meta_description($title),
@@ -78,7 +78,7 @@ function api_album_get_all($request) {
   if ($category === 'year') {
     $year = absint($slug);
     if ($year < 1900 || $year > 2100) {
-      return new WP_Error('error', 'Ano inválido.', ['status' => 400]);
+      return new WP_Error('error', api_text('Ano inválido.', 'Invalid year.'), ['status' => 400]);
     }
 
     $args['meta_query'][] = [
@@ -90,7 +90,7 @@ function api_album_get_all($request) {
 
     $response['meta']['context'] = [
       'type' => 'year',
-      'page' => 'Ano de lançamento',
+      'page' => api_text('Ano de lançamento', 'Release year'),
       'title' => (string) $year,
       'slug' => (string) $year,
       'description' => api_get_year_meta_description((string) $year),
@@ -100,7 +100,7 @@ function api_album_get_all($request) {
   if ($category === 'person') {
     $person = api_get_person_by_slug($slug);
     if (!$person) {
-      return new WP_Error('error', 'Pessoa não encontrada.', ['status' => 404]);
+      return new WP_Error('error', api_text('Pessoa não encontrada.', 'Person not found.'), ['status' => 404]);
     }
 
     $args['meta_query'][] = [
@@ -112,7 +112,7 @@ function api_album_get_all($request) {
 
     $response['meta']['context'] = [
       'type' => 'person',
-      'page' => 'Pessoa',
+      'page' => api_text('Pessoa', 'Person'),
       'title' => api_decode_text($person->post_title),
       'slug' => $person->post_name,
       'description' => api_get_person_meta_description($person->post_title),

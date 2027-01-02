@@ -36,6 +36,7 @@ function bandas_import_column_map() {
 		'youtube'   => 'Youtube',
 		'wikipedia' => 'Wikipedia',
 		'status'    => 'Situação',     // "rascunho" não publica; vazio publica
+		'fill'      => 'Completar',    // "vídeos" preenche os que faltam num álbum que já existe
 	);
 }
 
@@ -585,8 +586,15 @@ function bandas_import_process_row( $linha, $row ) {
 
 	// evita duplicar
 	$existing = bandas_import_find_existing( $title, bandas_import_field( $row, $map, 'artist' ) );
+	$fill_videos = 'vídeos' === mb_strtolower( bandas_import_field( $row, $map, 'fill' ) );
+	if ( $existing && $fill_videos ) {
+		return bandas_import_fill_videos( $linha, $existing, $row, $map );
+	}
 	if ( $existing ) {
 		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'pulado', 'detalhe' => 'já existe (post ' . $existing->ID . ', ' . $existing->post_status . ')' );
+	}
+	if ( $fill_videos ) {
+		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'pulado', 'detalhe' => 'álbum não cadastrado; nada a completar' );
 	}
 
 	// Nasce como rascunho e só é publicado no fim: publicar antes das metas dispara
@@ -649,6 +657,58 @@ function bandas_import_process_row( $linha, $row ) {
 	}
 
 	return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'criado', 'detalhe' => $detalhe );
+}
+
+/**
+ * Preenche os vídeos que faltam num álbum já cadastrado. Nunca troca um vídeo
+ * existente nem mexe em outro campo; as faixas são casadas pelo nome.
+ */
+function bandas_import_fill_videos( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+
+	$links = json_decode( (string) get_post_meta( $post->ID, 'links', true ), true );
+	$links = is_array( $links ) ? $links : array();
+	$album_video = esc_url_raw( bandas_import_field( $row, $map, 'youtube' ) );
+	$album_filled = $album_video && empty( $links['youtube'] );
+	if ( $album_filled ) {
+		$links['youtube'] = $album_video;
+		api_update_json_meta( $post->ID, 'links', $links );
+	}
+
+	$videos = array();
+	$new_tracks = json_decode( bandas_import_field( $row, $map, 'tracklist' ), true );
+	foreach ( api_normalize_album_tracklist( is_array( $new_tracks ) ? $new_tracks : array() ) as $track ) {
+		if ( $track['youtube_id'] ) {
+			$videos[ sanitize_title( $track['name'] ) ] = $track;
+		}
+	}
+
+	// Com vídeo ou playlist do disco, faixas avulsas atrapalham: o player tocaria só elas.
+	if ( ! empty( $links['youtube'] ) ) {
+		$videos = array();
+	}
+
+	$tracks = api_normalize_album_tracklist( get_post_meta( $post->ID, 'tracklist', true ) );
+	$filled = 0;
+	foreach ( $tracks as $i => $track ) {
+		$video = $videos[ sanitize_title( $track['name'] ) ] ?? null;
+		if ( $video && ! $track['youtube_url'] ) {
+			$tracks[ $i ]['youtube_url'] = $video['youtube_url'];
+			$tracks[ $i ]['youtube_id']  = $video['youtube_id'];
+			$filled++;
+		}
+	}
+	if ( $filled ) {
+		api_update_json_meta( $post->ID, 'tracklist', $tracks );
+	}
+
+	if ( ! $album_filled && ! $filled ) {
+		return $result + array( 'detalhe' => 'nenhum vídeo faltando (post ' . $post->ID . ')' );
+	}
+
+	bandas_request_frontend_revalidate( $post->ID );
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ': ' . ( $album_filled ? 'vídeo do álbum, ' : '' ) . $filled . ' faixa(s) com vídeo' );
 }
 
 /**

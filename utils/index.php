@@ -2,6 +2,7 @@
 
 $dirbase = get_template_directory();
 
+require_once $dirbase . '/utils/i18n.php';
 require_once $dirbase . '/utils/user_toggle_album.php';
 require_once $dirbase . '/utils/seo.php';
 require_once $dirbase . '/utils/album_covers.php';
