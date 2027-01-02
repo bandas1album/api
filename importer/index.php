@@ -29,14 +29,16 @@ function bandas_import_column_map() {
 		'country'   => 'País',
 		'cover_url' => 'Capa (URL)',
 		'tracklist' => 'Faixas',
+		'credits'   => 'Créditos',    // lista em JSON; usada com Completar = "créditos" ou "cadastro"
 		'amazon'    => 'Afiliado',    // a chave precisa bater com links.amazon
 		'deezer'    => 'Deezer',
 		'lastfm'    => 'Last.fm',
 		'spotify'   => 'Spotify',
 		'youtube'   => 'Youtube',
 		'wikipedia' => 'Wikipedia',
-		'status'    => 'Situação',     // "rascunho" não publica; vazio publica
-		'fill'      => 'Completar',    // "vídeos" preenche os que faltam num álbum que já existe
+		'status'    => 'Situação',     // "rascunho" não publica; vazio publica. Com Completar = "cadastro", só "publicar" publica
+		'old_video' => 'Youtube atual', // com Completar = "trocar vídeo": só troca se o link no cadastro for este
+		'fill'      => 'Completar',    // "vídeos", "créditos" ou "cadastro" (tudo): preenche o que falta num álbum que já existe
 	);
 }
 
@@ -390,7 +392,7 @@ function bandas_import_render_page() {
 								return;
 							}
 							const item = res.data;
-							status.textContent = item.status === 'criado' ? 'Criado com sucesso!' : (item.status === 'pulado' ? 'Já existia, pulado.' : 'Erro.');
+							status.textContent = item.status === 'criado' ? 'Criado com sucesso!' : item.status === 'atualizado' ? 'Atualizado!' : (item.status === 'pulado' ? 'Já existia, pulado.' : 'Erro.');
 							const tr = document.createElement('tr');
 							tr.innerHTML = '<td>' + item.titulo + '</td><td>' + item.status + '</td><td>' + item.detalhe + '</td>';
 							document.getElementById('bandas-single-log').prepend(tr);
@@ -586,14 +588,20 @@ function bandas_import_process_row( $linha, $row ) {
 
 	// evita duplicar
 	$existing = bandas_import_find_existing( $title, bandas_import_field( $row, $map, 'artist' ) );
-	$fill_videos = 'vídeos' === mb_strtolower( bandas_import_field( $row, $map, 'fill' ) );
-	if ( $existing && $fill_videos ) {
-		return bandas_import_fill_videos( $linha, $existing, $row, $map );
+	$fillers = array(
+		'vídeos'   => 'bandas_import_fill_videos',
+		'créditos' => 'bandas_import_fill_credits',
+		'cadastro' => 'bandas_import_fill_album',
+		'trocar vídeo' => 'bandas_import_replace_video',
+	);
+	$filler = $fillers[ mb_strtolower( bandas_import_field( $row, $map, 'fill' ) ) ] ?? null;
+	if ( $existing && $filler ) {
+		return $filler( $linha, $existing, $row, $map );
 	}
 	if ( $existing ) {
 		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'pulado', 'detalhe' => 'já existe (post ' . $existing->ID . ', ' . $existing->post_status . ')' );
 	}
-	if ( $fill_videos ) {
+	if ( $filler ) {
 		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'pulado', 'detalhe' => 'álbum não cadastrado; nada a completar' );
 	}
 
@@ -709,6 +717,168 @@ function bandas_import_fill_videos( $linha, $post, $row, $map ) {
 	bandas_request_frontend_revalidate( $post->ID );
 	$result['status'] = 'atualizado';
 	return $result + array( 'detalhe' => 'post ' . $post->ID . ': ' . ( $album_filled ? 'vídeo do álbum, ' : '' ) . $filled . ' faixa(s) com vídeo' );
+}
+
+/**
+ * Completa o cadastro de um álbum que já existe: só os campos vazios. Com a
+ * situação "publicar", publica o rascunho que ficar completo.
+ */
+function bandas_import_fill_album( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+	$id = $post->ID;
+	$filled = array();
+
+	$label = bandas_import_field( $row, $map, 'label' );
+	if ( $label && '' === trim( (string) get_post_meta( $id, 'label', true ) ) ) {
+		update_post_meta( $id, 'label', $label );
+		$filled[] = 'gravadora';
+	}
+
+	$released = bandas_import_parse_released( bandas_import_field( $row, $map, 'released' ) );
+	if ( $released && ! get_post_meta( $id, 'released', true ) ) {
+		update_post_meta( $id, 'released', $released );
+		api_sync_released_year( $id );
+		$filled[] = 'ano';
+	}
+
+	foreach ( array( 'genre' => 'gênero', 'country' => 'país' ) as $taxonomy => $name ) {
+		$terms = bandas_import_split_multi( bandas_import_field( $row, $map, $taxonomy ) );
+		if ( $terms && ! get_the_terms( $id, $taxonomy ) ) {
+			$term_ids = array();
+			foreach ( $terms as $term ) {
+				$term_ids[] = bandas_import_get_or_create_term( $term, $taxonomy );
+			}
+			wp_set_object_terms( $id, array_filter( $term_ids ), $taxonomy );
+			$filled[] = $name;
+		}
+	}
+
+	$tracks = json_decode( bandas_import_parse_tracklist( bandas_import_field( $row, $map, 'tracklist' ) ), true );
+	if ( $tracks && ! api_normalize_album_tracklist( get_post_meta( $id, 'tracklist', true ) ) ) {
+		api_update_json_meta( $id, 'tracklist', $tracks );
+		$filled[] = 'faixas';
+	}
+
+	$links = json_decode( (string) get_post_meta( $id, 'links', true ), true );
+	$links = is_array( $links ) ? $links : array();
+	$new_links = array_filter( json_decode( bandas_import_build_links( $row, $map ), true ) );
+	$missing_links = array_diff_key( $new_links, array_filter( $links ) );
+	if ( $missing_links ) {
+		api_update_json_meta( $id, 'links', array_merge( $links, array_map( 'esc_url_raw', $missing_links ) ) );
+		$filled[] = 'links (' . implode( ', ', array_keys( $missing_links ) ) . ')';
+	}
+
+	$cover_url = bandas_import_field( $row, $map, 'cover_url' );
+	if ( $cover_url && ! get_post_meta( $id, 'cover', true ) ) {
+		$attachment_id = bandas_import_sideload_cover( $cover_url, $id, $post->post_title );
+		if ( is_wp_error( $attachment_id ) ) {
+			$result['status'] = 'erro';
+			return $result + array( 'detalhe' => 'post ' . $id . ': capa falhou: ' . esc_html( $attachment_id->get_error_message() ) );
+		}
+		update_post_meta( $id, 'cover', $attachment_id );
+		$filled[] = 'capa';
+	}
+
+	// Os créditos já atualizam a própria página; aqui só interessa saber se entraram.
+	if ( bandas_import_field( $row, $map, 'credits' ) ) {
+		$credits = bandas_import_fill_credits( $linha, $post, $row, $map );
+		if ( 'atualizado' === $credits['status'] ) {
+			$filled[] = 'créditos';
+		}
+	}
+
+	$detail = 'post ' . $id . ': ' . ( $filled ? 'preenchido: ' . implode( ', ', $filled ) : 'nada faltando' );
+
+	if ( 'publicar' === mb_strtolower( bandas_import_field( $row, $map, 'status' ) ) && 'publish' !== $post->post_status ) {
+		$missing = bandas_import_missing_fields( $id );
+		if ( $missing ) {
+			$detail .= '; continua rascunho, falta: ' . implode( ', ', $missing );
+		} else {
+			$published = wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ), true );
+			if ( is_wp_error( $published ) ) {
+				$result['status'] = 'erro';
+				return $result + array( 'detalhe' => $detail . '; não publicou: ' . esc_html( $published->get_error_message() ) );
+			}
+			$result['status'] = 'atualizado';
+			return $result + array( 'detalhe' => $detail . '; publicado' );
+		}
+	} elseif ( $filled ) {
+		bandas_request_frontend_revalidate( $id );
+	}
+
+	if ( $filled ) {
+		$result['status'] = 'atualizado';
+	}
+	return $result + array( 'detalhe' => $detail );
+}
+
+/**
+ * Troca um vídeo de álbum que saiu do ar. Se o link do cadastro já não for o
+ * informado na planilha, alguém corrigiu antes: não mexe.
+ */
+function bandas_import_replace_video( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+
+	$links = json_decode( (string) get_post_meta( $post->ID, 'links', true ), true );
+	$current = is_array( $links ) ? trim( (string) ( $links['youtube'] ?? '' ) ) : '';
+	$video = esc_url_raw( bandas_import_field( $row, $map, 'youtube' ) );
+
+	if ( ! $video || '' === $current || $current !== bandas_import_field( $row, $map, 'old_video' ) ) {
+		return $result + array( 'detalhe' => 'o vídeo do cadastro já é outro (post ' . $post->ID . ')' );
+	}
+
+	$links['youtube'] = $video;
+	api_update_json_meta( $post->ID, 'links', $links );
+	bandas_request_frontend_revalidate( $post->ID, array( '/album/' . $post->post_name ) );
+
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ': vídeo trocado' );
+}
+
+/** O que falta para um álbum poder ir ao ar. */
+function bandas_import_missing_fields( $id ) {
+	return array_keys( array_filter( array(
+		'artista' => ! get_post_meta( $id, 'artist', true ),
+		'ano'     => ! get_post_meta( $id, 'released', true ),
+		'capa'    => ! get_post_meta( $id, 'cover', true ),
+		'gênero'  => ! get_the_terms( $id, 'genre' ),
+		'país'    => ! get_the_terms( $id, 'country' ),
+		'faixas'  => ! api_normalize_album_tracklist( get_post_meta( $id, 'tracklist', true ) ),
+	) ) );
+}
+
+/**
+ * Preenche os créditos de um álbum que ainda não tem nenhum.
+ */
+function bandas_import_fill_credits( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+
+	$current = json_decode( (string) get_post_meta( $post->ID, 'credits', true ), true );
+	if ( ! empty( $current ) ) {
+		return $result + array( 'detalhe' => 'já tem créditos (post ' . $post->ID . ')' );
+	}
+
+	$items = json_decode( bandas_import_field( $row, $map, 'credits' ), true );
+	$credits = array();
+	foreach ( is_array( $items ) ? $items : array() as $item ) {
+		$person = api_find_or_create_person( $item['name'] ?? '', absint( $item['discogs'] ?? 0 ) );
+		$credit = $person ? api_normalize_album_credit( array( 'person_id' => $person->ID ) + $item ) : null;
+		if ( $credit ) {
+			$credits[] = $credit;
+		}
+	}
+	if ( ! $credits ) {
+		$result['status'] = 'erro';
+		return $result + array( 'detalhe' => 'créditos vazios ou inválidos (post ' . $post->ID . ')' );
+	}
+
+	api_update_json_meta( $post->ID, 'credits', $credits );
+	api_sync_credit_person_ids( $post->ID );
+
+	// Só a página do álbum: as das pessoas nascem na primeira visita.
+	bandas_request_frontend_revalidate( $post->ID, array( '/album/' . $post->post_name ) );
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ': ' . count( $credits ) . ' crédito(s)' );
 }
 
 /**

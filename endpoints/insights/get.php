@@ -6,7 +6,7 @@
  * Uma versão enxuta de todos os álbuns fica em cache; cada página só conta em
  * cima dela, sem novas consultas pesadas ao banco.
  */
-const API_INSIGHTS_CACHE_KEY = 'api_insights_rows_v1';
+const API_INSIGHTS_CACHE_KEY = 'api_insights_rows_v2';
 
 function api_insights_terms($post_id, $taxonomy) {
   $terms = get_the_terms($post_id, $taxonomy);
@@ -45,6 +45,10 @@ function api_insights_rows() {
       'genres' => api_insights_terms($post->ID, 'genre'),
       'countries' => api_insights_terms($post->ID, 'country'),
       'label' => trim(api_decode_text(get_post_meta($post->ID, 'label', true))),
+      'people' => array_values(array_unique(array_filter(array_column(
+        api_normalize_album_credits(get_post_meta($post->ID, 'credits', true)),
+        'person_id'
+      )))),
       'tracks' => count(api_normalize_album_tracklist(get_post_meta($post->ID, 'tracklist', true))),
     ];
   }
@@ -82,7 +86,7 @@ foreach (['edited_genre', 'edited_country', 'delete_genre', 'delete_country'] as
 
 foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $hook) {
   add_action($hook, function ($meta_id, $post_id, $meta_key) {
-    if (in_array($meta_key, ['released', 'label', 'tracklist'], true)) {
+    if (in_array($meta_key, ['released', 'label', 'tracklist', 'credits'], true)) {
       api_insights_flush();
     }
   }, 10, 3);

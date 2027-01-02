@@ -6,6 +6,7 @@ require_once $dirbase . '/utils/i18n.php';
 require_once $dirbase . '/utils/user_toggle_album.php';
 require_once $dirbase . '/utils/seo.php';
 require_once $dirbase . '/utils/album_covers.php';
+require_once $dirbase . '/utils/similar_albums.php';
 require_once $dirbase . '/utils/tracklist.php';
 require_once $dirbase . '/utils/credits.php';
 require_once $dirbase . '/utils/spotify_embed.php';

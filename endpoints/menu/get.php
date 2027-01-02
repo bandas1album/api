@@ -160,8 +160,11 @@ function api_get_menu($request) {
 
     $offset = ($page - 1) * $per_page;
 
-    $total_items = (int) $wpdb->get_var("
-      SELECT COUNT(DISTINCT person.ID)
+    // min_albums=2: só quem aparece em mais de um álbum (sitemap do site).
+    $min_albums = max(1, absint($request['min_albums'] ?? 1));
+
+    $total_items = (int) $wpdb->get_var($wpdb->prepare("
+      SELECT COUNT(*) FROM (SELECT person.ID
       FROM {$wpdb->posts} person
       INNER JOIN {$wpdb->postmeta} pm
         ON pm.meta_key = 'credit_person_id'
@@ -172,7 +175,9 @@ function api_get_menu($request) {
         AND album.post_status = 'publish'
       WHERE person.post_type = 'person'
         AND person.post_status = 'publish'
-    ");
+      GROUP BY person.ID
+      HAVING COUNT(DISTINCT album.ID) >= %d) AS people
+    ", $min_albums));
 
     $persons = $wpdb->get_results($wpdb->prepare("
       SELECT
@@ -191,9 +196,10 @@ function api_get_menu($request) {
       WHERE person.post_type = 'person'
         AND person.post_status = 'publish'
       GROUP BY person.ID
+      HAVING total >= %d
       ORDER BY person.post_title ASC
       LIMIT %d OFFSET %d
-    ", $per_page, $offset));
+    ", $min_albums, $per_page, $offset));
 
     foreach ($persons as $row) {
       $response['data'][] = [

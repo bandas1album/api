@@ -59,11 +59,20 @@ function bandas_album_revalidate_paths($post_id) {
     $paths[] = '/year/' . absint($year);
   }
 
-  $credits = api_normalize_album_credits(get_post_meta($post_id, 'credits', true));
-  foreach ($credits as $credit) {
-    if (!empty($credit['slug'])) {
-      $paths[] = '/person/' . $credit['slug'];
-    }
+  // Só quem está em mais de um álbum: um disco pode ter dezenas de pessoas, e a
+  // página das outras é pouco visitada e se renova sozinha em 1 hora.
+  global $wpdb;
+  $person_slugs = $wpdb->get_col($wpdb->prepare("
+    SELECT person.post_name
+    FROM {$wpdb->postmeta} credit
+    INNER JOIN {$wpdb->posts} person ON person.ID = credit.meta_value AND person.post_type = 'person'
+    INNER JOIN {$wpdb->postmeta} other ON other.meta_key = 'credit_person_id' AND other.meta_value = credit.meta_value
+    WHERE credit.meta_key = 'credit_person_id' AND credit.post_id = %d
+    GROUP BY person.ID
+    HAVING COUNT(DISTINCT other.post_id) > 1
+  ", $post_id));
+  foreach ($person_slugs as $person_slug) {
+    $paths[] = '/person/' . $person_slug;
   }
 
   return array_values(array_unique($paths));
@@ -71,8 +80,9 @@ function bandas_album_revalidate_paths($post_id) {
 
 /**
  * @param int $post_id
+ * @param string[]|null $paths Páginas a refazer; sem isto, todas as do álbum.
  */
-function bandas_request_frontend_revalidate($post_id) {
+function bandas_request_frontend_revalidate($post_id, $paths = null) {
   $url = bandas_get_revalidate_url();
   $secret = bandas_get_revalidate_secret();
 
@@ -97,7 +107,7 @@ function bandas_request_frontend_revalidate($post_id) {
 
   $body = [
     'slug' => $slug,
-    'paths' => bandas_album_revalidate_paths($post_id),
+    'paths' => $paths ?? bandas_album_revalidate_paths($post_id),
   ];
 
   wp_remote_post($url, [

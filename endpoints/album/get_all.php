@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * IDs de todos os álbuns publicados, embaralhados por `seed`. A posição de cada
+ * um só depende dele e do `seed`: publicar um álbum não muda a ordem dos outros.
+ */
+function api_shuffled_album_ids($seed) {
+  $order = [];
+  foreach (api_insights_rows() as $row) {
+    $order[$row['id']] = md5($seed . '-' . $row['id']);
+  }
+  asort($order);
+  return array_keys($order);
+}
+
 function api_album_get_all($request) {
   $pagination = api_sanitize_pagination($request);
   $page = $pagination['page'];
@@ -118,6 +131,30 @@ function api_album_get_all($request) {
       'description' => api_get_person_meta_description($person->post_title),
       'image' => api_get_person_photo_url($person, 'medium'),
     ];
+  }
+
+  // Ordem sorteada da home: o mesmo `seed` dá sempre a mesma ordem, então as
+  // páginas seguintes não repetem nem pulam álbuns.
+  $seed = absint($request['seed'] ?? 0);
+  if ($seed && $category === '') {
+    $ids = api_shuffled_album_ids($seed);
+    $page_ids = array_slice($ids, ($page - 1) * $per_page, $per_page);
+
+    $response['meta']['pagination'] = [
+      'page' => (int) $page,
+      'per_page' => (int) $per_page,
+      'total_pages' => (int) ceil(count($ids) / $per_page),
+      'total_items' => count($ids),
+    ];
+    $response['data'] = $page_ids ? api_album_list_items(get_posts([
+      'post_type' => 'album',
+      'post_status' => 'publish',
+      'post__in' => $page_ids,
+      'orderby' => 'post__in',
+      'posts_per_page' => $per_page,
+    ])) : [];
+
+    return rest_ensure_response($response);
   }
 
   $query = new WP_Query($args);

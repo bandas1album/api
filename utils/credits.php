@@ -55,27 +55,78 @@ function api_find_person_by_name($name) {
 }
 
 /**
+ * Detalhe do crédito no idioma da requisição. O cadastro é em português
+ * ("Baixo, Vocal"); o que não tiver tradução sai como foi escrito.
+ */
+function api_credit_detail($detail) {
+  $lang = api_lang();
+  if ($lang === 'pt' || $detail === '') {
+    return $detail;
+  }
+
+  static $terms = null;
+  $terms = $terms ?? require get_template_directory() . '/data/credit-details.php';
+
+  return implode(', ', array_map(function ($part) use ($terms, $lang) {
+    $term = $terms[mb_strtolower(trim($part))] ?? [];
+    return $term[$lang] ?? $term['en'] ?? trim($part);
+  }, explode(',', $detail)));
+}
+
+/** Meta com o ID do artista no Discogs: distingue pessoas de mesmo nome. */
+const API_PERSON_DISCOGS_META = 'discogs_id';
+
+/**
+ * @return WP_Post|null
+ */
+function api_find_person_by_discogs_id($discogs_id) {
+  $posts = get_posts([
+    'post_type' => 'person',
+    'post_status' => 'publish',
+    'posts_per_page' => 1,
+    'meta_key' => API_PERSON_DISCOGS_META,
+    'meta_value' => (string) $discogs_id,
+  ]);
+  return $posts[0] ?? null;
+}
+
+/**
  * Cria ou reutiliza CPT person a partir do nome digitado.
+ *
+ * Com o ID do Discogs, ele manda: o mesmo nome com outro ID é outra pessoa. Uma
+ * pessoa cadastrada à mão, ainda sem ID, é adotada pelo nome.
  *
  * @return WP_Post|null
  */
-function api_find_or_create_person($name) {
+function api_find_or_create_person($name, $discogs_id = 0) {
   $name = trim(sanitize_text_field((string) $name));
   if ($name === '') {
     return null;
   }
 
-  $existing = api_find_person_by_name($name);
+  $existing = $discogs_id ? api_find_person_by_discogs_id($discogs_id) : null;
   if ($existing) {
     return $existing;
+  }
+
+  $existing = api_find_person_by_name($name);
+  if ($existing) {
+    $other_id = $discogs_id ? (string) get_post_meta($existing->ID, API_PERSON_DISCOGS_META, true) : '';
+    if ($other_id === '') {
+      if ($discogs_id) {
+        update_post_meta($existing->ID, API_PERSON_DISCOGS_META, (string) $discogs_id);
+      }
+      return $existing;
+    }
   }
 
   $post_id = wp_insert_post(
     [
       'post_type' => 'person',
-      'post_title' => $name,
+      'post_title' => wp_slash($name),
       'post_status' => 'publish',
       'post_content' => '',
+      'meta_input' => $discogs_id ? [API_PERSON_DISCOGS_META => (string) $discogs_id] : [],
     ],
     true
   );
@@ -139,6 +190,7 @@ function api_normalize_album_credit($credit, $include_image = false) {
 
   if ($include_image) {
     $out['image'] = api_get_person_photo_url($person_id, 'thumbnail');
+    $out['detail'] = api_credit_detail($detail);
   }
 
   return $out;
