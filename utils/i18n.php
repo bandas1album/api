@@ -1,11 +1,14 @@
 <?php
 
 /**
- * Idiomas da API. O WordPress é editado em português; com ?lang=en as respostas
- * saem em inglês. Sem o parâmetro, tudo continua em português.
+ * Idiomas da API. O WordPress é editado em português; com ?lang=en (ou es) as
+ * respostas saem no idioma pedido. Sem o parâmetro, tudo continua em português.
  */
 
-const API_LANGS = ['pt', 'en'];
+const API_LANGS = ['pt', 'en', 'es'];
+
+/** Idiomas com campo de descrição próprio no cadastro do álbum. */
+const BANDAS_DESCRIPTION_LANGS = ['en' => 'inglês', 'es' => 'espanhol'];
 
 function api_lang($set = null) {
   static $lang = 'pt';
@@ -88,6 +91,7 @@ function api_term_title($slug, $name) {
   if (api_lang() === 'pt') {
     return $name;
   }
+  // Único gênero com nome em português; os outros já são internacionais.
   if ($slug === 'rock-alternativo') {
     return 'Alternative Rock';
   }

@@ -129,9 +129,10 @@ function render_album_details_metabox($post) {
 
     $credits   = api_normalize_album_credits(get_post_meta($post->ID, 'credits', true));
     $spotify_embed = (string) get_post_meta($post->ID, 'spotify_embed', true);
-    $description_en = (string) get_post_meta($post->ID, 'description_en', true);
-    if (trim($description_en) === '') {
-        $description_en = api_album_bundled_description($post->post_name, 'en');
+    $descriptions = [];
+    foreach (BANDAS_DESCRIPTION_LANGS as $lang => $lang_name) {
+        $text = (string) get_post_meta($post->ID, 'description_' . $lang, true);
+        $descriptions[$lang] = trim($text) !== '' ? $text : api_album_bundled_description($post->post_name, $lang);
     }
 
     $link_platforms = ['amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia'];
@@ -243,13 +244,15 @@ function render_album_details_metabox($post) {
         </p>
     </div>
 
-    <div class="album-field">
-        <label>Descrição em inglês</label>
-        <textarea name="description_en" rows="6" style="width:100%;"><?php echo esc_textarea($description_en); ?></textarea>
-        <p class="description">
-            Aparece na versão em inglês do site. Vazio: usa a tradução do tema, se houver, ou nenhum texto.
-        </p>
-    </div>
+    <?php foreach (BANDAS_DESCRIPTION_LANGS as $lang => $lang_name): ?>
+        <div class="album-field">
+            <label>Descrição em <?php echo esc_html($lang_name); ?></label>
+            <textarea name="description_<?php echo esc_attr($lang); ?>" rows="6" style="width:100%;"><?php echo esc_textarea($descriptions[$lang]); ?></textarea>
+        </div>
+    <?php endforeach; ?>
+    <p class="description">
+        Cada uma aparece na versão do site naquele idioma. Vazio: usa a tradução do tema, se houver, ou nenhum texto.
+    </p>
 
     <h4>Faixas</h4>
     <p class="description">Campos separados por faixa. O front recebe tudo em JSON via API (inclui youtube_id normalizado).</p>
@@ -455,12 +458,16 @@ add_action('save_post', function ($post_id) {
     }
     api_update_json_meta($post_id, 'links', $links);
 
-    if (array_key_exists('description_en', $_POST)) {
-        $description_en = wp_kses_post($_POST['description_en']);
-        if (trim(wp_unslash($description_en)) !== '') {
-            update_post_meta($post_id, 'description_en', $description_en);
+    foreach (array_keys(BANDAS_DESCRIPTION_LANGS) as $lang) {
+        $key = 'description_' . $lang;
+        if (!array_key_exists($key, $_POST)) {
+            continue;
+        }
+        $text = wp_kses_post($_POST[$key]);
+        if (trim(wp_unslash($text)) !== '') {
+            update_post_meta($post_id, $key, $text);
         } else {
-            delete_post_meta($post_id, 'description_en');
+            delete_post_meta($post_id, $key);
         }
     }
 
