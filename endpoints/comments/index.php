@@ -133,7 +133,9 @@ function api_comments_get($request) {
   $comments = get_comments($args);
   $votes = api_comment_votes(wp_list_pluck($comments, 'comment_ID'));
 
-  $ratings = api_album_ratings_by($album->ID, wp_list_pluck($comments, 'user_id'));
+  $authors = wp_list_pluck($comments, 'user_id');
+  $ratings = api_album_ratings_by($album->ID, $authors);
+  cache_users(array_unique(array_filter(array_map('absint', $authors))));
 
   $items = [];
   foreach ($comments as $comment) {

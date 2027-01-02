@@ -115,11 +115,16 @@ function bandas_request_frontend_revalidate($post_id, $paths = null) {
     'paths' => $paths ?? bandas_album_revalidate_paths($post_id),
   ];
 
-  wp_remote_post($url, [
+  // Sai no fim da requisição, depois de limpar o cache do Cloudflare.
+  api_edge_queue_revalidate($body);
+}
+
+function bandas_send_frontend_revalidate(array $body) {
+  wp_remote_post(bandas_get_revalidate_url(), [
     'timeout' => 5,
     'blocking' => false,
     'headers' => [
-      'Authorization' => 'Bearer ' . $secret,
+      'Authorization' => 'Bearer ' . bandas_get_revalidate_secret(),
       'Content-Type' => 'application/json',
     ],
     'body' => wp_json_encode($body),
@@ -256,6 +261,7 @@ function bandas_render_revalidate_settings_page() {
       <?php submit_button('Salvar'); ?>
     </form>
     <?php endif; ?>
+    <?php api_edge_render_settings(); ?>
   </div>
   <?php
 }

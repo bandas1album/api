@@ -39,6 +39,7 @@ function api_album_save_rating($request) {
     return new WP_Error('error', api_text('Não foi possível salvar. Tente de novo.', 'We could not save it. Try again.'), ['status' => 500]);
   }
 
+  api_edge_purge($album->post_name);
   // A média também vai para o Google, na página pronta do álbum.
   bandas_request_frontend_revalidate($album->ID, ['/album/' . $album->post_name]);
 

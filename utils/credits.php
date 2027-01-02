@@ -196,6 +196,21 @@ function api_normalize_album_credit($credit, $include_image = false) {
   return $out;
 }
 
+/** Carrega de uma vez as pessoas dos créditos (e as fotos), em vez de uma a uma. */
+function api_prime_people(array $ids, $with_photos = false) {
+  $ids = array_values(array_unique(array_filter(array_map('absint', $ids))));
+  if (!$ids) {
+    return;
+  }
+  _prime_post_caches($ids, false, $with_photos);
+  if ($with_photos) {
+    $photos = array_unique(array_filter(array_map('get_post_thumbnail_id', $ids)));
+    if ($photos) {
+      _prime_post_caches(array_values($photos), false, true);
+    }
+  }
+}
+
 /**
  * @param mixed $raw JSON string|array
  * @param bool $include_image
@@ -210,6 +225,8 @@ function api_normalize_album_credits($raw, $include_image = false) {
   if (!is_array($raw)) {
     return [];
   }
+
+  api_prime_people(array_column(array_filter($raw, 'is_array'), 'person_id'), $include_image);
 
   $out = [];
   foreach ($raw as $item) {

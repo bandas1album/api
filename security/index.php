@@ -25,14 +25,53 @@ function api_allowed_origins() {
   return apply_filters('api_allowed_origins', $origins);
 }
 
+/** Faixas do Cloudflare: https://www.cloudflare.com/ips (conferidas em 2027-01-02). */
+const API_CLOUDFLARE_RANGES = [
+  '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
+  '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
+  '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+  '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+  '2a06:98c0::/29', '2c0f:f248::/32',
+];
+
+function api_ip_in_range($ip, $range) {
+  [$network, $bits] = explode('/', $range);
+  $ip = inet_pton($ip);
+  $network = inet_pton($network);
+  if ($ip === false || strlen($ip) !== strlen($network)) {
+    return false;
+  }
+  $bytes = intdiv((int) $bits, 8);
+  $mask = 0xff << (8 - (int) $bits % 8) & 0xff;
+  return substr($ip, 0, $bytes) === substr($network, 0, $bytes)
+    && (!$mask || (ord($ip[$bytes]) & $mask) === (ord($network[$bytes]) & $mask));
+}
+
+/**
+ * IP de quem fez o pedido. Se a conexão vem do Cloudflare, é o que ele informa;
+ * senão todos dividiriam o mesmo limite. De outra origem, o cabeçalho pode ser
+ * inventado e é ignorado.
+ */
+function api_client_ip() {
+  $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+  $visitor = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
+  if (filter_var($ip, FILTER_VALIDATE_IP) && filter_var($visitor, FILTER_VALIDATE_IP)) {
+    foreach (API_CLOUDFLARE_RANGES as $range) {
+      if (api_ip_in_range($ip, $range)) {
+        return $visitor;
+      }
+    }
+  }
+  return $ip ?: '0.0.0.0';
+}
+
 /**
  * Simple IP + bucket rate limit using transients.
  *
  * @return true|WP_Error
  */
 function api_rate_limit($bucket, $max = 5, $window = 900) {
-  $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
-  return api_rate_limit_key($bucket . '|' . $ip, $max, $window);
+  return api_rate_limit_key($bucket . '|' . api_client_ip(), $max, $window);
 }
 
 /**

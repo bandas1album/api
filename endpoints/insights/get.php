@@ -37,6 +37,13 @@ function api_insights_rows() {
     'no_found_rows' => true,
   ]);
 
+  // As pessoas de todos os álbuns juntas, e não uma consulta por álbum.
+  $people = [];
+  foreach ($query->posts as $post) {
+    array_push($people, ...get_post_meta($post->ID, 'credit_person_id'));
+  }
+  api_prime_people($people);
+
   $rows = [];
   foreach ($query->posts as $post) {
     $rows[] = [
