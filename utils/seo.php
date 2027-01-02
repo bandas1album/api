@@ -31,7 +31,7 @@ function api_get_album_meta_description($album_id) {
   $title = api_decode_text(get_the_title($album_id));
   $artist = api_decode_text(get_post_meta($album_id, 'artist', true) ?: '');
   $released = get_post_meta($album_id, 'released', true);
-  $year = $released ? date('Y', strtotime($released)) : '';
+  $year = api_released_to_year($released) ?: '';
 
   $genres = [];
   $genre_terms = get_the_terms($album_id, 'genre');

@@ -2,9 +2,15 @@
 
 function api_get_menu($request) {
   $type = sanitize_key($request['type'] ?? '');
-  $pagination = api_sanitize_pagination($request);
+  $pagination = api_sanitize_pagination($request, 10, 100);
   $page = $pagination['page'];
   $per_page = $pagination['per_page'];
+
+  // orderby=count: mais usados primeiro (etiquetas do menu). Padrão: alfabético.
+  $by_count = ($request['orderby'] ?? '') === 'count';
+  $term_order = $by_count
+    ? ['orderby' => 'count', 'order' => 'DESC']
+    : ['orderby' => 'name', 'order' => 'ASC'];
 
   $allowed_types = ['album', 'genre', 'country', 'released', 'person'];
   if (!in_array($type, $allowed_types, true)) {
@@ -48,9 +54,8 @@ function api_get_menu($request) {
   }
 
   if ($type === 'genre') {
-    $args = get_terms([
+    $args = get_terms($term_order + [
       'taxonomy' => 'genre',
-      'orderby' => 'name',
       'hide_empty' => true,
       'number' => $per_page,
       'offset' => ($page - 1) * $per_page,
@@ -80,9 +85,8 @@ function api_get_menu($request) {
   }
 
   if ($type === 'country') {
-    $args = get_terms([
+    $args = get_terms($term_order + [
       'taxonomy' => 'country',
-      'orderby' => 'name',
       'hide_empty' => true,
       'number' => $per_page,
       'offset' => ($page - 1) * $per_page,
@@ -116,30 +120,29 @@ function api_get_menu($request) {
 
     $offset = ($page - 1) * $per_page;
 
-    $total_items = (int) $wpdb->get_var("
-      SELECT COUNT(DISTINCT YEAR(meta_value))
-      FROM {$wpdb->postmeta}
-      WHERE meta_key = 'released'
-    ");
-
-    $years = $wpdb->get_results($wpdb->prepare("
-      SELECT
-        YEAR(pm.meta_value) AS year,
-        COUNT(DISTINCT p.ID) AS total
+    // LEFT() em vez de YEAR(): há datas gravadas só como "1971".
+    $from = "
       FROM {$wpdb->postmeta} pm
       INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
       WHERE pm.meta_key = 'released'
+        AND pm.meta_value REGEXP '^[0-9]{4}'
         AND p.post_type = 'album'
         AND p.post_status = 'publish'
-      GROUP BY YEAR(pm.meta_value)
+    ";
+
+    $total_items = (int) $wpdb->get_var("SELECT COUNT(DISTINCT LEFT(pm.meta_value, 4)) {$from}");
+
+    $years = $wpdb->get_results(
+      "SELECT LEFT(pm.meta_value, 4) AS year, COUNT(DISTINCT p.ID) AS total {$from}
+      GROUP BY LEFT(pm.meta_value, 4)
       ORDER BY year ASC
-      LIMIT %d OFFSET %d
-    ", $per_page, $offset));
+      " . $wpdb->prepare('LIMIT %d OFFSET %d', $per_page, $offset)
+    );
 
     foreach ($years as $row) {
       $response['data'][] = [
         'title' => $row->year,
-        'slug' => explode('-', (string) $row->year)[0],
+        'slug' => (string) $row->year,
         'count' => (int) $row->total,
       ];
     }

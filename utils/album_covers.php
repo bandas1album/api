@@ -133,31 +133,35 @@ function api_album_list_items(array $posts) {
 }
 
 /**
+ * Ano de lançamento a partir do meta `released`.
+ *
+ * O valor pode ser só o ano ("1971"): strtotime() leria isso como um horário
+ * (19:71) e perderia o ano, então lemos os quatro primeiros dígitos.
+ */
+function api_released_to_year($released) {
+  return preg_match('/^\s*(\d{4})(?!\d)/', (string) $released, $m) ? (int) $m[1] : 0;
+}
+
+/**
  * Keep numeric released_year in sync with released datetime meta.
  */
 function api_sync_released_year($post_id) {
   $post_id = (int) $post_id;
-  $released = get_post_meta($post_id, 'released', true);
+  $year = api_released_to_year(get_post_meta($post_id, 'released', true));
 
-  if (!$released) {
+  if (!$year) {
     delete_post_meta($post_id, 'released_year');
     return;
   }
 
-  $ts = strtotime((string) $released);
-  if (!$ts) {
-    delete_post_meta($post_id, 'released_year');
-    return;
-  }
-
-  update_post_meta($post_id, 'released_year', (int) gmdate('Y', $ts));
+  update_post_meta($post_id, 'released_year', $year);
 }
 
 /**
  * One-shot backfill of released_year for existing albums.
  */
 function api_maybe_backfill_released_years() {
-  if (get_option('api_released_year_backfilled')) {
+  if (get_option('api_released_year_backfilled_v2')) {
     return;
   }
 
@@ -173,7 +177,7 @@ function api_maybe_backfill_released_years() {
     api_sync_released_year((int) $id);
   }
 
-  update_option('api_released_year_backfilled', 1, true);
+  update_option('api_released_year_backfilled_v2', 1, true);
 }
 
 add_action('init', 'api_maybe_backfill_released_years', 30);
