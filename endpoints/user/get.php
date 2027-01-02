@@ -19,6 +19,7 @@ function api_user_get($request) {
       'favorited' => (int) count($favorited),
       'published' => (int) count_user_posts($user->ID, 'album'),
     ],
+    'progress' => api_user_progress($user->ID),
   ];
 
   return rest_ensure_response($response);

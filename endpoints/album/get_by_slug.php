@@ -69,6 +69,7 @@ function api_album_get_by_slug($request) {
     'tracklist' => api_normalize_album_tracklist(get_post_meta($album->ID, 'tracklist', true)),
     'credits' => api_normalize_album_credits(get_post_meta($album->ID, 'credits', true), true),
     'similar' => api_similar_albums($album->ID),
+    'rating' => api_album_rating($album->ID),
   ];
 
   return rest_ensure_response($response);

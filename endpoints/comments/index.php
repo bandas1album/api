@@ -72,7 +72,7 @@ function api_comment_author_name($comment) {
 }
 
 /** @param WP_Comment $comment */
-function api_comment_item($comment, array $votes) {
+function api_comment_item($comment, array $votes, array $ratings) {
   $mine = is_user_logged_in() && (int) $comment->user_id === get_current_user_id();
 
   return [
@@ -87,6 +87,8 @@ function api_comment_item($comment, array $votes) {
     'mine' => $mine,
     'pending' => $comment->comment_approved !== '1',
     'deleted' => false,
+    // Nota que quem escreveu deu ao álbum.
+    'rating' => $ratings[(int) $comment->user_id] ?? null,
   ] + ($votes[(int) $comment->comment_ID] ?? ['likes' => 0, 'dislikes' => 0, 'my_vote' => 0]);
 }
 
@@ -101,6 +103,7 @@ function api_comment_placeholder($id, $parent) {
     'mine' => false,
     'pending' => false,
     'deleted' => true,
+    'rating' => null,
     'likes' => 0,
     'dislikes' => 0,
     'my_vote' => 0,
@@ -130,9 +133,11 @@ function api_comments_get($request) {
   $comments = get_comments($args);
   $votes = api_comment_votes(wp_list_pluck($comments, 'comment_ID'));
 
+  $ratings = api_album_ratings_by($album->ID, wp_list_pluck($comments, 'user_id'));
+
   $items = [];
   foreach ($comments as $comment) {
-    $items[(int) $comment->comment_ID] = api_comment_item($comment, $votes);
+    $items[(int) $comment->comment_ID] = api_comment_item($comment, $votes, $ratings);
   }
   $total = count($items);
 
@@ -213,7 +218,7 @@ function api_comments_post($request) {
     return new WP_Error('error', api_text('Este comentário não pôde ser publicado.', 'This comment could not be published.'), ['status' => 403]);
   }
 
-  $response = rest_ensure_response(api_comment_item($comment, []));
+  $response = rest_ensure_response(api_comment_item($comment, [], api_album_ratings_by($album->ID, [$user->ID])));
   $response->set_status(201);
   return $response;
 }

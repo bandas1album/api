@@ -31,7 +31,10 @@ function api_user_erase_comments($user_id) {
   }
 }
 
-/** Favoritos, ouvidos e playlists são metas do usuário e saem junto com ele. */
+/**
+ * Favoritos, ouvidos e playlists são metas do usuário e saem junto com ele.
+ * Notas e tempo ouvido saem no `deleted_user` (utils/progress.php).
+ */
 function api_user_delete($request) {
   $user = wp_get_current_user();
 

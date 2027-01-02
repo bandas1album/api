@@ -12,3 +12,4 @@ require_once $dirbase . '/endpoints/user/patch_favorited.php';
 require_once $dirbase . '/endpoints/user/patch_listened.php';
 require_once $dirbase . '/endpoints/user/update.php';
 require_once $dirbase . '/endpoints/user/delete.php';
+require_once $dirbase . '/endpoints/user/listening.php';

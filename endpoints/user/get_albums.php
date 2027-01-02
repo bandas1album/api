@@ -1,15 +1,26 @@
 <?php
 
-/** Álbuns que o usuário logado marcou como favoritos ou ouvidos, do mais recente ao mais antigo. */
+/**
+ * Álbuns que o usuário logado marcou como favoritos ou ouvidos, começou a ouvir
+ * (`started`) ou avaliou (`rated`), do mais recente ao mais antigo.
+ */
 function api_user_get_albums($request) {
   $type = sanitize_key($request['type'] ?? 'favorited');
-  if (!in_array($type, ['favorited', 'listened'], true)) {
+  if (!in_array($type, ['favorited', 'listened', 'started', 'rated'], true)) {
     return new WP_Error('error', api_text('Tipo inválido.', 'Invalid type.'), ['status' => 400]);
   }
 
   $pagination = api_sanitize_pagination($request, 30);
-  $ids = get_user_meta(get_current_user_id(), "{$type}_albums", true);
-  $ids = is_array($ids) ? array_reverse(array_values(array_filter(array_map('absint', $ids)))) : [];
+  $user_id = get_current_user_id();
+  // Por álbum: a nota dada, ou quantas faixas já foram ouvidas.
+  $values = [];
+  if ($type === 'started' || $type === 'rated') {
+    $values = $type === 'rated' ? api_user_rated_albums($user_id) : api_user_started_albums($user_id);
+    $ids = array_keys($values);
+  } else {
+    $ids = get_user_meta($user_id, "{$type}_albums", true);
+    $ids = is_array($ids) ? array_reverse(array_values(array_filter(array_map('absint', $ids)))) : [];
+  }
 
   $posts = [];
   $total = 0;
@@ -30,8 +41,23 @@ function api_user_get_albums($request) {
     $total_pages = (int) $query->max_num_pages;
   }
 
+  $items = api_album_list_items($posts);
+  if ($values) {
+    foreach ($posts as $index => $post) {
+      $value = $values[(int) $post->ID];
+      if ($type === 'rated') {
+        $items[$index]['my_rating'] = $value;
+      } else {
+        $items[$index]['heard'] = [
+          'tracks' => $value,
+          'total' => count(api_normalize_album_tracklist(get_post_meta($post->ID, 'tracklist', true))),
+        ];
+      }
+    }
+  }
+
   return rest_ensure_response([
-    'data' => api_album_list_items($posts),
+    'data' => $items,
     'meta' => [
       'pagination' => [
         'page' => $pagination['page'],
