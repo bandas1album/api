@@ -20,3 +20,4 @@ require_once $dirbase . '/utils/pearl.php';
 require_once $dirbase . '/utils/push.php';
 require_once $dirbase . '/utils/labels.php';
 require_once $dirbase . '/utils/progress.php';
+require_once $dirbase . '/utils/carousel_studio.php';
