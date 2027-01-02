@@ -31,7 +31,8 @@ function bandas_album_track_row_html($track = []) {
                 <button type="button" class="button remove-track">Remover</button>
             </div>
             <div class="track-row-extra">
-                <input type="url" name="track_youtube_url[]" placeholder="URL do YouTube (faixa)" value="' . $youtube_url . '">
+                <!-- Sem campo na tela: só preserva os vídeos por faixa dos álbuns antigos. -->
+                <input type="hidden" name="track_youtube_url[]" value="' . $youtube_url . '">
                 <textarea name="track_description[]" rows="2" placeholder="Sobre a faixa (opcional)">' . $description . '</textarea>
                 <textarea name="track_lyrics[]" rows="3" placeholder="Letra (opcional)">' . $lyrics . '</textarea>
             </div>
@@ -255,7 +256,7 @@ function render_album_details_metabox($post) {
     </p>
 
     <h4>Faixas</h4>
-    <p class="description">Campos separados por faixa. O front recebe tudo em JSON via API (inclui youtube_id normalizado).</p>
+    <p class="description">O site toca o vídeo ou a playlist do campo YouTube do álbum. Com vídeo único, a duração de cada faixa define o ponto em que ela começa.</p>
     <?php if ($tracklist_recovered) : ?>
         <div class="notice notice-warning inline"><p>
             A tracklist estava vazia neste post e foi <strong>recuperada automaticamente</strong> a partir das revisões.
