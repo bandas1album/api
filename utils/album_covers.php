@@ -106,6 +106,31 @@ add_action('api_cover_card_backfill', function () {
 });
 
 /**
+ * O mínimo para tocar o álbum direto da capa. Vai junto na listagem porque, no
+ * celular, o vídeo só começa se abrir no mesmo instante do toque.
+ *
+ * @return array Vazio quando o álbum não tem vídeo.
+ */
+function api_album_list_playback($post_id) {
+  $links = json_decode((string) get_post_meta($post_id, 'links', true), true);
+  $youtube = is_array($links) ? trim((string) ($links['youtube'] ?? '')) : '';
+
+  $tracks = array_map(function ($track) {
+    return array_filter([
+      'name' => $track['name'],
+      'duration' => $track['duration'],
+      'youtube_id' => $track['youtube_id'],
+    ]);
+  }, api_normalize_album_tracklist(get_post_meta($post_id, 'tracklist', true)));
+
+  if ($youtube === '' && !array_filter(array_column($tracks, 'youtube_id'))) {
+    return [];
+  }
+
+  return ['links' => ['youtube' => $youtube], 'tracklist' => $tracks];
+}
+
+/**
  * Formato de álbum usado nas listagens (home, categorias, conta do usuário).
  *
  * @param WP_Post[] $posts
@@ -118,6 +143,8 @@ function api_album_list_items(array $posts) {
   foreach ($posts as $post) {
     $post_id = (int) $post->ID;
     $released = get_post_meta($post_id, 'released', true);
+    $countries = get_the_terms($post_id, 'country');
+    $country = is_array($countries) ? reset($countries) : null;
     $items[] = [
       'title' => api_decode_text(get_the_title($post_id)),
       'artist' => api_decode_text(get_post_meta($post_id, 'artist', true)),
@@ -125,8 +152,12 @@ function api_album_list_items(array $posts) {
       'cover' => $covers[$post_id] ?? null,
       'cover_card' => api_album_card_cover_url($post_id),
       'released' => $released ? (string) $released : null,
+      'country' => $country ? [
+        'title' => api_term_title($country->slug, $country->name),
+        'slug' => $country->slug,
+      ] : null,
       'modified' => get_post_modified_time('c', true, $post),
-    ];
+    ] + api_album_list_playback($post_id);
   }
 
   return $items;
