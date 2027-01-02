@@ -71,11 +71,20 @@ function api_similar_albums($album_id, $limit = 6) {
     return [];
   }
 
-  return api_album_list_items(get_posts([
+  $posts = get_posts([
     'post_type' => 'album',
     'post_status' => 'publish',
     'post__in' => $ids,
     'orderby' => 'post__in',
     'posts_per_page' => $limit,
-  ]));
+  ]);
+
+  // O carrossel do celular mostra o gênero embaixo da capa.
+  return array_map(function ($item, $post) {
+    $genres = get_the_terms($post->ID, 'genre');
+    $item['genres'] = array_map(function ($genre) {
+      return ['title' => api_term_title($genre->slug, $genre->name), 'slug' => $genre->slug];
+    }, is_array($genres) ? $genres : []);
+    return $item;
+  }, api_album_list_items($posts), $posts);
 }
