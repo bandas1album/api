@@ -45,6 +45,27 @@ add_filter('posts_search', function ($search, $query) {
   return $where;
 }, 10, 2);
 
+// Quem tem a busca no título ou no artista vem antes de quem só a cita no texto.
+add_filter('posts_orderby', function ($orderby, $query) {
+  global $wpdb;
+
+  $search = trim((string) $query->get('s'));
+  if ($search === '' || $query->get('post_type') !== 'album' || is_admin()) {
+    return $orderby;
+  }
+
+  $name = "CONCAT({$wpdb->posts}.post_title, ' ', COALESCE((
+    SELECT meta_value FROM {$wpdb->postmeta}
+    WHERE post_id = {$wpdb->posts}.ID AND meta_key = 'artist' LIMIT 1
+  ), ''))";
+  $matches = [];
+  foreach (array_slice(preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY), 0, 8) as $word) {
+    $matches[] = $wpdb->prepare("{$name} LIKE %s", '%' . $wpdb->esc_like($word) . '%');
+  }
+
+  return '(' . implode(' AND ', $matches) . ') DESC, ' . ($orderby ?: "{$wpdb->posts}.post_date DESC");
+}, 10, 2);
+
 add_filter('manage_album_posts_columns', function ($columns) {
   $new = [];
 

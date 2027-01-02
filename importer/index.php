@@ -47,6 +47,7 @@ function bandas_import_column_map() {
 		'new_released' => 'Ano novo',
 		'new_label'    => 'Gravadora nova',
 		'new_country'  => 'País novo',
+		'old_cover' => 'Capa atual', // com Completar = "trocar capa": nome do arquivo que será trocado
 		'fill'      => 'Completar',    // "vídeos", "créditos", "descrição" ou "cadastro" (o resto): preenche o que falta num álbum que já existe
 	);
 }
@@ -620,6 +621,7 @@ function bandas_import_process_row( $linha, $row ) {
 		'cadastro' => 'bandas_import_fill_album',
 		'corrigir cadastro' => 'bandas_import_correct_album',
 		'trocar vídeo' => 'bandas_import_replace_video',
+		'trocar capa' => 'bandas_import_replace_cover',
 	);
 	$filler = $fillers[ mb_strtolower( bandas_import_field( $row, $map, 'fill' ) ) ] ?? null;
 	if ( $existing && $filler ) {
@@ -913,6 +915,28 @@ function bandas_import_replace_video( $linha, $post, $row, $map ) {
 
 	$result['status'] = 'atualizado';
 	return $result + array( 'detalhe' => 'post ' . $post->ID . ': vídeo trocado' );
+}
+
+/** Troca a capa só se o arquivo do cadastro ainda for o informado. A antiga continua na biblioteca. */
+function bandas_import_replace_cover( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+	$file   = basename( (string) get_attached_file( absint( get_post_meta( $post->ID, 'cover', true ) ) ) );
+	$url    = bandas_import_field( $row, $map, 'cover_url' );
+
+	if ( ! $url || '' === $file || $file !== bandas_import_field( $row, $map, 'old_cover' ) ) {
+		return $result + array( 'detalhe' => 'a capa do cadastro já é outra (post ' . $post->ID . ')' );
+	}
+
+	$attachment_id = bandas_import_sideload_cover( $url, $post->ID, $post->post_title );
+	if ( is_wp_error( $attachment_id ) ) {
+		$result['status'] = 'erro';
+		return $result + array( 'detalhe' => 'post ' . $post->ID . ': capa falhou: ' . esc_html( $attachment_id->get_error_message() ) );
+	}
+	update_post_meta( $post->ID, 'cover', $attachment_id );
+	bandas_request_frontend_revalidate( $post->ID );
+
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ': capa trocada' );
 }
 
 /** O que falta para um álbum poder ir ao ar. */

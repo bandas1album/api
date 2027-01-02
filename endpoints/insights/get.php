@@ -150,44 +150,6 @@ function api_insights_count_years(array $rows) {
   return $items;
 }
 
-function api_insights_first_title(array $terms) {
-  $slug = array_key_first($terms);
-  return $slug === null ? null : api_term_title((string) $slug, $terms[$slug]);
-}
-
-/** Mesmo álbum para todo mundo durante o dia; muda à meia-noite. */
-function api_insights_pearl(array $rows) {
-  if (!$rows) {
-    return null;
-  }
-
-  $total = count($rows);
-  $start = crc32(wp_date('Y-m-d')) % $total;
-
-  // Álbum sem capa passa a vez para o seguinte.
-  for ($i = 0; $i < min($total, 10); $i++) {
-    $row = $rows[($start + $i) % $total];
-    $post = get_post($row['id']);
-    if (!$post || $post->post_status !== 'publish') {
-      continue;
-    }
-
-    $album = api_album_list_items([$post])[0];
-    if (empty($album['cover'])) {
-      continue;
-    }
-
-    return $album + [
-      'year' => $row['year'] ?: null,
-      'country' => api_insights_first_title($row['countries']),
-      'genres' => array_map('api_term_title', array_keys($row['genres']), $row['genres']),
-      'tracks' => $row['tracks'],
-    ];
-  }
-
-  return null;
-}
-
 function api_get_insights($request) {
   $category = sanitize_key($request['category'] ?? '');
   $slug = sanitize_title($request['slug'] ?? '');
@@ -225,7 +187,7 @@ function api_get_insights($request) {
     'countries' => array_slice($countries, 0, 6),
     'labels' => array_slice(api_insights_count_labels($rows), 0, 5),
     'neighbors' => [],
-    'pearl' => $category === '' ? api_insights_pearl($rows) : null,
+    'pearl' => $category === '' ? api_get_pearl() : null,
   ];
 
   if ($category === 'year') {
