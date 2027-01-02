@@ -134,6 +134,23 @@ function api_album_get_all($request) {
     ];
   }
 
+  if ($category === 'label') {
+    $label = api_get_label_by_slug($slug);
+    if (!$label) {
+      return new WP_Error('error', api_text('Gravadora não encontrada.', 'Label not found.'), ['status' => 404]);
+    }
+
+    $args['post__in'] = $label['ids'];
+
+    $response['meta']['context'] = [
+      'type' => 'label',
+      'page' => api_text('Gravadora', 'Label'),
+      'title' => $label['title'],
+      'slug' => $label['slug'],
+      'description' => api_get_label_meta_description($label['title']),
+    ];
+  }
+
   // Ordem sorteada da home: o mesmo `seed` dá sempre a mesma ordem, então as
   // páginas seguintes não repetem nem pulam álbuns.
   $seed = absint($request['seed'] ?? 0);

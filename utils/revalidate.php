@@ -59,6 +59,11 @@ function bandas_album_revalidate_paths($post_id) {
     $paths[] = '/year/' . absint($year);
   }
 
+  $label = api_label_slug(get_post_meta($post_id, 'label', true));
+  if ($label !== '') {
+    $paths[] = '/label/' . $label;
+  }
+
   // Só quem está em mais de um álbum: um disco pode ter dezenas de pessoas, e a
   // página das outras é pouco visitada e se renova sozinha em 1 hora.
   global $wpdb;

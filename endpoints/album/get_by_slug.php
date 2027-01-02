@@ -62,6 +62,7 @@ function api_album_get_by_slug($request) {
     'released' => get_post_meta($album->ID, 'released', true),
     'country' => $country,
     'label' => api_decode_text(get_post_meta($album->ID, 'label', true)),
+    'label_slug' => api_label_slug(get_post_meta($album->ID, 'label', true)),
     'links' => $links,
     'spotify_embed' => $spotify_embed !== '' ? $spotify_embed : null,
     'tracklist' => api_normalize_album_tracklist(get_post_meta($album->ID, 'tracklist', true)),
@@ -73,7 +74,8 @@ function api_album_get_by_slug($request) {
 }
 
 add_action('rest_api_init', function () {
-  register_rest_route('api', '/album/(?P<slug>[a-zA-Z0-9-_]+)', [
+  // Qualquer caractere: há endereço com "¾".
+  register_rest_route('api', '/album/(?P<slug>[^/]+)', [
     'methods' => WP_REST_Server::READABLE,
     'callback' => 'api_album_get_by_slug',
     'permission_callback' => 'api_permission_public',

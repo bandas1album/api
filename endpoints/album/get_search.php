@@ -150,6 +150,13 @@ function api_album_get_search($request) {
     ];
   }
 
+  foreach ($words ? api_search_labels($words) : [] as $label) {
+    $response['data']['labels'][] = [
+      'title' => $label['title'],
+      'slug' => $label['slug'],
+    ];
+  }
+
   // Com menos de 3 letras, quase toda faixa serviria.
   $tracks = mb_strlen($q) >= 3 && $words ? api_search_tracks($words) : [];
   if ($tracks) {

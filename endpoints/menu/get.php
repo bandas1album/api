@@ -12,7 +12,7 @@ function api_get_menu($request) {
     ? ['orderby' => 'count', 'order' => 'DESC']
     : ['orderby' => 'name', 'order' => 'ASC'];
 
-  $allowed_types = ['album', 'genre', 'country', 'released', 'person'];
+  $allowed_types = ['album', 'genre', 'country', 'released', 'person', 'label'];
   if (!in_array($type, $allowed_types, true)) {
     return new WP_Error('error', api_text('Tipo de menu inválido.', 'Invalid menu type.'), ['status' => 400]);
   }
@@ -152,6 +152,25 @@ function api_get_menu($request) {
       'per_page' => (int) $per_page,
       'total_pages' => (int) ceil($total_items / max(1, $per_page)),
       'total_items' => (int) $total_items,
+    ];
+  }
+
+  if ($type === 'label') {
+    $min_albums = max(1, absint($request['min_albums'] ?? 1));
+    $labels = array_values(array_filter(
+      api_count_labels(api_insights_rows()),
+      fn($label) => $label['count'] >= $min_albums
+    ));
+    if (!$by_count) {
+      usort($labels, fn($a, $b) => strcasecmp($a['title'], $b['title']));
+    }
+
+    $response['data'] = array_map('api_label_item', array_slice($labels, ($page - 1) * $per_page, $per_page));
+    $response['meta']['pagination'] = [
+      'page' => (int) $page,
+      'per_page' => (int) $per_page,
+      'total_pages' => (int) ceil(count($labels) / $per_page),
+      'total_items' => count($labels),
     ];
   }
 

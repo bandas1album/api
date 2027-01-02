@@ -108,6 +108,16 @@ function api_get_country_meta_description($country_name) {
   );
 }
 
+function api_get_label_meta_description($label_name) {
+  return sprintf(
+    api_text(
+      'Descubra álbuns lançados pela gravadora %s, de bandas e artistas que deixaram apenas um álbum na carreira. Conheça essas pérolas no Bandas 1 Álbum.',
+      'Discover albums released on %s by bands and artists who never made a second one. Find hidden gems on One Album Bands.'
+    ),
+    api_decode_text($label_name)
+  );
+}
+
 function api_get_person_meta_description($person_name) {
   return sprintf(
     api_text(

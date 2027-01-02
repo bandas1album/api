@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Números do acervo para o painel da navbar (home, gênero, país e ano).
+ * Números do acervo para o painel da navbar (home, gênero, país, ano e gravadora).
  *
  * Uma versão enxuta de todos os álbuns fica em cache; cada página só conta em
  * cima dela, sem novas consultas pesadas ao banco.
@@ -112,20 +112,6 @@ function api_insights_count_terms(array $rows, $field, $except = '') {
   return api_insights_sort($items);
 }
 
-/** Gravadoras não têm página própria, então não levam slug. */
-function api_insights_count_labels(array $rows) {
-  $items = [];
-  foreach ($rows as $row) {
-    if ($row['label'] === '') {
-      continue;
-    }
-    $key = mb_strtolower($row['label']);
-    $items[$key] = $items[$key] ?? ['title' => $row['label'], 'count' => 0];
-    $items[$key]['count']++;
-  }
-  return api_insights_sort($items);
-}
-
 function api_insights_sort(array $items) {
   usort($items, function ($a, $b) {
     return $b['count'] <=> $a['count'] ?: strcasecmp($a['title'], $b['title']);
@@ -154,17 +140,24 @@ function api_get_insights($request) {
   $category = sanitize_key($request['category'] ?? '');
   $slug = sanitize_title($request['slug'] ?? '');
 
-  if (!in_array($category, ['', 'genre', 'country', 'year'], true)) {
+  if (!in_array($category, ['', 'genre', 'country', 'year', 'label'], true)) {
     return new WP_Error('error', api_text('Categoria inválida.', 'Invalid category.'), ['status' => 400]);
   }
 
   $all = api_insights_rows();
   $rows = $all;
 
+  if ($category === 'label') {
+    $slug = api_get_label_by_slug($slug)['slug'] ?? '';
+  }
+
   if ($category !== '') {
     $rows = array_values(array_filter($all, function ($row) use ($category, $slug) {
       if ($category === 'year') {
         return $row['year'] > 0 && (string) $row['year'] === $slug;
+      }
+      if ($category === 'label') {
+        return $slug !== '' && api_label_slug($row['label']) === $slug;
       }
       return isset($row[$category === 'genre' ? 'genres' : 'countries'][$slug]);
     }));
@@ -185,7 +178,9 @@ function api_get_insights($request) {
     'years' => $category === 'year' ? [] : api_insights_count_years($rows),
     'genres' => array_slice($genres, 0, 6),
     'countries' => array_slice($countries, 0, 6),
-    'labels' => array_slice(api_insights_count_labels($rows), 0, 5),
+    'labels' => $category === 'label'
+      ? []
+      : array_map('api_label_item', array_slice(api_count_labels($rows), 0, 5)),
     'neighbors' => [],
     'pearl' => $category === '' ? api_get_pearl() : null,
   ];

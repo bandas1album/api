@@ -16,3 +16,4 @@ require_once $dirbase . '/utils/revisions.php';
 require_once $dirbase . '/utils/shop_link.php';
 require_once $dirbase . '/utils/pearl.php';
 require_once $dirbase . '/utils/push.php';
+require_once $dirbase . '/utils/labels.php';
