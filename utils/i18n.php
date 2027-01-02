@@ -88,6 +88,8 @@ function api_country_names() {
 /** Nome de gênero ou país no idioma da requisição. */
 function api_term_title($slug, $name) {
   $name = api_decode_text($name);
+  // Gênero cadastrado em minúsculas ("indie pop").
+  $name = mb_strtoupper(mb_substr($name, 0, 1)) . mb_substr($name, 1);
   if (api_lang() === 'pt') {
     return $name;
   }
