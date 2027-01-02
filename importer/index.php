@@ -42,6 +42,11 @@ function bandas_import_column_map() {
 		'wikipedia' => 'Wikipedia',
 		'status'    => 'Situação',     // "rascunho" não publica; vazio publica. Com Completar = "cadastro", só "publicar" publica
 		'old_video' => 'Youtube atual', // com Completar = "trocar vídeo": só troca se o link no cadastro for este
+		// Com Completar = "corrigir cadastro": as colunas de sempre trazem o valor atual; estas, o certo
+		'new_title'    => 'Álbum novo',
+		'new_released' => 'Ano novo',
+		'new_label'    => 'Gravadora nova',
+		'new_country'  => 'País novo',
 		'fill'      => 'Completar',    // "vídeos", "créditos", "descrição" ou "cadastro" (o resto): preenche o que falta num álbum que já existe
 	);
 }
@@ -613,6 +618,7 @@ function bandas_import_process_row( $linha, $row ) {
 		'descrição' => 'bandas_import_fill_descriptions',
 		'corrigir descrição' => 'bandas_import_replace_description',
 		'cadastro' => 'bandas_import_fill_album',
+		'corrigir cadastro' => 'bandas_import_correct_album',
 		'trocar vídeo' => 'bandas_import_replace_video',
 	);
 	$filler = $fillers[ mb_strtolower( bandas_import_field( $row, $map, 'fill' ) ) ] ?? null;
@@ -834,6 +840,59 @@ function bandas_import_fill_album( $linha, $post, $row, $map ) {
 }
 
 /**
+ * Corrige título, ano, gravadora e país. Cada campo só muda se o do cadastro
+ * ainda for o valor atual informado na planilha. O endereço do álbum não muda.
+ */
+function bandas_import_correct_album( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+	$id     = $post->ID;
+	$fixed  = array();
+	$paths  = bandas_album_revalidate_paths( $id ); // as listas de onde o álbum sai também mudam
+
+	$year = api_released_to_year( bandas_import_field( $row, $map, 'released' ) );
+	$released = bandas_import_parse_released( bandas_import_field( $row, $map, 'new_released' ) );
+	if ( $year && api_released_to_year( $released ) && $year === api_released_to_year( get_post_meta( $id, 'released', true ) ) ) {
+		update_post_meta( $id, 'released', $released );
+		api_sync_released_year( $id );
+		$fixed[] = 'ano';
+	}
+
+	$label = bandas_import_field( $row, $map, 'new_label' );
+	if ( $label && bandas_import_field( $row, $map, 'label' ) === trim( (string) get_post_meta( $id, 'label', true ) ) ) {
+		update_post_meta( $id, 'label', wp_slash( $label ) );
+		$fixed[] = 'gravadora';
+	}
+
+	$country = bandas_import_field( $row, $map, 'new_country' );
+	$terms   = get_the_terms( $id, 'country' );
+	$current = $terms && ! is_wp_error( $terms ) ? wp_list_pluck( $terms, 'name' ) : array();
+	if ( $country && array( bandas_import_field( $row, $map, 'country' ) ) === $current ) {
+		$term_id = bandas_import_get_or_create_term( $country, 'country' );
+		if ( $term_id && ! is_wp_error( wp_set_object_terms( $id, array( $term_id ), 'country' ) ) ) {
+			$fixed[] = 'país';
+		}
+	}
+
+	// O álbum foi achado pelo título da planilha, então o atual já confere.
+	$title = bandas_import_field( $row, $map, 'new_title' );
+	if ( $title && $title !== api_decode_text( $post->post_title ) ) {
+		$updated = wp_update_post( array( 'ID' => $id, 'post_title' => wp_slash( $title ) ), true );
+		if ( is_wp_error( $updated ) ) {
+			$result['status'] = 'erro';
+			return $result + array( 'detalhe' => 'post ' . $id . ': ' . esc_html( $updated->get_error_message() ) );
+		}
+		$fixed[] = 'título';
+	}
+
+	if ( ! $fixed ) {
+		return $result + array( 'detalhe' => 'o cadastro já é outro (post ' . $id . ')' );
+	}
+	bandas_request_frontend_revalidate( $id, array_values( array_unique( array_merge( $paths, bandas_album_revalidate_paths( $id ) ) ) ) );
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $id . ': corrigido: ' . implode( ', ', $fixed ) );
+}
+
+/**
  * Troca um vídeo de álbum que saiu do ar. Se o link do cadastro já não for o
  * informado na planilha, alguém corrigiu antes: não mexe.
  */
@@ -959,8 +1018,9 @@ function bandas_import_text_signature( $text ) {
 }
 
 /**
- * Troca o texto em português por uma versão corrigida. Se o do cadastro já não
- * for o que foi revisado, alguém o editou depois: não mexe.
+ * Troca o texto em português por uma versão corrigida, e os de outros idiomas
+ * que vierem na linha. Se o português do cadastro já não for o que foi
+ * revisado, alguém o editou depois: não mexe em nenhum.
  */
 function bandas_import_replace_description( $linha, $post, $row, $map ) {
 	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
@@ -968,6 +1028,14 @@ function bandas_import_replace_description( $linha, $post, $row, $map ) {
 
 	if ( '' === $text || bandas_import_text_signature( $post->post_content ) !== bandas_import_field( $row, $map, 'old_text' ) ) {
 		return $result + array( 'detalhe' => 'o texto do cadastro já é outro (post ' . $post->ID . ')' );
+	}
+
+	// Antes do português: salvar o post já atualiza a página no site.
+	foreach ( array_keys( BANDAS_DESCRIPTION_LANGS ) as $lang ) {
+		$translation = wp_kses_post( bandas_import_field( $row, $map, 'description_' . $lang ) );
+		if ( '' !== $translation ) {
+			update_post_meta( $post->ID, 'description_' . $lang, wp_slash( $translation ) );
+		}
 	}
 
 	$updated = wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_content' => $text ) ), true );
