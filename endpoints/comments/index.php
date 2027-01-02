@@ -253,7 +253,7 @@ function api_comments_delete($request) {
 }
 
 add_action('rest_api_init', function () {
-  register_rest_route('api', '/album/(?P<slug>[a-z0-9-]+)/comments', [
+  register_rest_route('api', '/album/(?P<slug>[^/]+)/comments', [
     [
       'methods' => WP_REST_Server::READABLE,
       'callback' => 'api_comments_get',
