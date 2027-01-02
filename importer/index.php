@@ -35,6 +35,7 @@ function bandas_import_column_map() {
 		'spotify'   => 'Spotify',
 		'youtube'   => 'Youtube',
 		'wikipedia' => 'Wikipedia',
+		'status'    => 'Situação',     // "rascunho" não publica; vazio publica
 	);
 }
 
@@ -629,7 +630,7 @@ function bandas_import_process_row( $linha, $row ) {
 	$cover_url = bandas_import_field( $row, $map, 'cover_url' );
 	$detalhe = 'post ' . $post_id;
 	if ( $cover_url ) {
-		$attachment_id = media_sideload_image( $cover_url, $post_id, $title, 'id' );
+		$attachment_id = bandas_import_sideload_cover( $cover_url, $post_id, $title );
 		if ( is_wp_error( $attachment_id ) ) {
 			// sem a capa, fica como rascunho para revisão
 			$detalhe .= ' (mantido como rascunho; capa falhou: ' . esc_html( $attachment_id->get_error_message() ) . ')';
@@ -638,12 +639,51 @@ function bandas_import_process_row( $linha, $row ) {
 		update_post_meta( $post_id, 'cover', $attachment_id );
 	}
 
+	if ( 'rascunho' === mb_strtolower( bandas_import_field( $row, $map, 'status' ) ) ) {
+		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'criado', 'detalhe' => $detalhe . ' (rascunho, como pedido na planilha)' );
+	}
+
 	$published = wp_update_post( array( 'ID' => $post_id, 'post_status' => 'publish' ), true );
 	if ( is_wp_error( $published ) ) {
 		return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'erro', 'detalhe' => $detalhe . ' (ficou como rascunho: ' . esc_html( $published->get_error_message() ) . ')' );
 	}
 
 	return array( 'linha' => $linha, 'titulo' => esc_html( $title ), 'status' => 'criado', 'detalhe' => $detalhe );
+}
+
+/**
+ * Baixa a capa para a biblioteca de mídia. O media_sideload_image() recusa
+ * endereços sem extensão (ex.: i.scdn.co, do Spotify), então nesses casos o
+ * tipo é lido do próprio arquivo.
+ *
+ * @return int|WP_Error
+ */
+function bandas_import_sideload_cover( $url, $post_id, $title ) {
+	if ( preg_match( '/\.(jpe?g|png|gif|webp)(\?|$)/i', $url ) ) {
+		return media_sideload_image( $url, $post_id, $title, 'id' );
+	}
+
+	$tmp = download_url( $url, 30 );
+	if ( is_wp_error( $tmp ) ) {
+		return $tmp;
+	}
+
+	$extensions = array( 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp' );
+	$mime = wp_get_image_mime( $tmp );
+	if ( ! isset( $extensions[ $mime ] ) ) {
+		wp_delete_file( $tmp );
+		return new WP_Error( 'cover', 'O endereço da capa não é uma imagem.' );
+	}
+
+	$file = array(
+		'name'     => ( sanitize_title( $title ) ?: 'capa' ) . '.' . $extensions[ $mime ],
+		'tmp_name' => $tmp,
+	);
+	$attachment_id = media_handle_sideload( $file, $post_id, $title );
+	if ( is_wp_error( $attachment_id ) ) {
+		wp_delete_file( $tmp );
+	}
+	return $attachment_id;
 }
 
 /**
