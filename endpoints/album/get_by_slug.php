@@ -42,6 +42,9 @@ function api_album_get_by_slug($request) {
   $links = json_decode(get_post_meta($album->ID, 'links', true));
   if (is_object($links)) {
     unset($links->download);
+    if (!empty($links->amazon)) {
+      $links->amazon = api_shop_link($links->amazon) ?: null;
+    }
   }
 
   $author = get_userdata($album->post_author);

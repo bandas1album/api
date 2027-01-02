@@ -30,6 +30,10 @@ function bandas_import_column_map() {
 		'cover_url' => 'Capa (URL)',
 		'tracklist' => 'Faixas',
 		'credits'   => 'Créditos',    // lista em JSON; usada com Completar = "créditos" ou "cadastro"
+		'description'    => 'Descrição',
+		'description_en' => 'Descrição em inglês',
+		'description_es' => 'Descrição em espanhol',
+		'old_text'  => 'Texto atual', // com Completar = "corrigir descrição": assinatura do texto que será trocado
 		'amazon'    => 'Afiliado',    // a chave precisa bater com links.amazon
 		'deezer'    => 'Deezer',
 		'lastfm'    => 'Last.fm',
@@ -38,7 +42,7 @@ function bandas_import_column_map() {
 		'wikipedia' => 'Wikipedia',
 		'status'    => 'Situação',     // "rascunho" não publica; vazio publica. Com Completar = "cadastro", só "publicar" publica
 		'old_video' => 'Youtube atual', // com Completar = "trocar vídeo": só troca se o link no cadastro for este
-		'fill'      => 'Completar',    // "vídeos", "créditos" ou "cadastro" (tudo): preenche o que falta num álbum que já existe
+		'fill'      => 'Completar',    // "vídeos", "créditos", "descrição" ou "cadastro" (o resto): preenche o que falta num álbum que já existe
 	);
 }
 
@@ -599,6 +603,8 @@ function bandas_import_process_row( $linha, $row ) {
 	$fillers = array(
 		'vídeos'   => 'bandas_import_fill_videos',
 		'créditos' => 'bandas_import_fill_credits',
+		'descrição' => 'bandas_import_fill_descriptions',
+		'corrigir descrição' => 'bandas_import_replace_description',
 		'cadastro' => 'bandas_import_fill_album',
 		'trocar vídeo' => 'bandas_import_replace_video',
 	);
@@ -890,6 +896,70 @@ function bandas_import_fill_credits( $linha, $post, $row, $map ) {
 }
 
 /**
+ * Preenche o texto do álbum, em cada idioma, só onde ainda não há nenhum.
+ */
+function bandas_import_fill_descriptions( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+	$filled = array();
+
+	// Antes do português: salvar o post já atualiza a página no site.
+	foreach ( array_keys( BANDAS_DESCRIPTION_LANGS ) as $lang ) {
+		$key  = 'description_' . $lang;
+		$text = wp_kses_post( bandas_import_field( $row, $map, $key ) );
+		$current = (string) get_post_meta( $post->ID, $key, true ) . api_album_bundled_description( $post->post_name, $lang );
+		if ( '' !== $text && '' === trim( $current ) ) {
+			update_post_meta( $post->ID, $key, wp_slash( $text ) );
+			$filled[] = $lang;
+		}
+	}
+
+	$text = wp_kses_post( bandas_import_field( $row, $map, 'description' ) );
+	if ( '' !== $text && '' === trim( wp_strip_all_tags( $post->post_content ) ) ) {
+		$updated = wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_content' => $text ) ), true );
+		if ( is_wp_error( $updated ) ) {
+			$result['status'] = 'erro';
+			return $result + array( 'detalhe' => 'post ' . $post->ID . ': ' . esc_html( $updated->get_error_message() ) );
+		}
+		array_unshift( $filled, 'pt' );
+	} elseif ( $filled ) {
+		bandas_request_frontend_revalidate( $post->ID, array( '/album/' . $post->post_name ) );
+	}
+
+	if ( ! $filled ) {
+		return $result + array( 'detalhe' => 'já tem descrição (post ' . $post->ID . ')' );
+	}
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ': descrição em ' . implode( ', ', $filled ) );
+}
+
+/** Assinatura de um texto: só as letras e os números, sem formatação, espaços nem aspas. */
+function bandas_import_text_signature( $text ) {
+	$plain = html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	return md5( preg_replace( '/[^\p{L}\p{N}]+/u', '', $plain ) );
+}
+
+/**
+ * Troca o texto em português por uma versão corrigida. Se o do cadastro já não
+ * for o que foi revisado, alguém o editou depois: não mexe.
+ */
+function bandas_import_replace_description( $linha, $post, $row, $map ) {
+	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+	$text   = wp_kses_post( bandas_import_field( $row, $map, 'description' ) );
+
+	if ( '' === $text || bandas_import_text_signature( $post->post_content ) !== bandas_import_field( $row, $map, 'old_text' ) ) {
+		return $result + array( 'detalhe' => 'o texto do cadastro já é outro (post ' . $post->ID . ')' );
+	}
+
+	$updated = wp_update_post( wp_slash( array( 'ID' => $post->ID, 'post_content' => $text ) ), true );
+	if ( is_wp_error( $updated ) ) {
+		$result['status'] = 'erro';
+		return $result + array( 'detalhe' => 'post ' . $post->ID . ': ' . esc_html( $updated->get_error_message() ) );
+	}
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ': descrição corrigida' );
+}
+
+/**
  * Baixa a capa para a biblioteca de mídia. O media_sideload_image() recusa
  * endereços sem extensão (ex.: i.scdn.co, do Spotify), então nesses casos o
  * tipo é lido do próprio arquivo.
@@ -1052,6 +1122,9 @@ function bandas_import_build_links( $row, $map ) {
 		// um desses casos o link fica null, sem gerar warning nem quebrar o JSON
 		$col = $map[ $k ] ?? null;
 		$val = ( $col && isset( $row[ $col ] ) ) ? trim( (string) $row[ $col ] ) : '';
+		if ( 'amazon' === $k && '' !== $val ) {
+			$val = api_shop_link( $val ); // só Amazon e Mercado Livre, com código de afiliado
+		}
 		$links[ $k ] = '' === $val ? null : $val;
 	}
 	return wp_json_encode( $links, JSON_UNESCAPED_UNICODE );

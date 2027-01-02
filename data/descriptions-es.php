@@ -61,9 +61,9 @@ return [
   ]),
   'a-euphonious-wail' => implode("\n", [
     '<p>A Euphonious Wail fue una de esas bandas que surgieron a finales de los años 60, hicieron algo de ruido durante unos años y desaparecieron poco después de lanzar su único álbum. Formada en Santa Rosa, California, tuvo una fuerte influencia de la escena psicodélica de San Francisco, sobre todo de nombres como Big Brother &amp; the Holding Company y Jefferson Airplane.</p>',
-    '<p>Durante sus cuatro años de actividad, la banda tocó por la región y compartió escenario con grupos como Iron Butterfly y Steppenwolf. Su único álbum no llegó hasta 1972, editado por Kapp en una tirada pequeña. En su momento se consideró algo “anticuado”, ya que la banda se mantenía fiel a un sonido más cercano al rock psicodélico de unos años antes.</p>',
-    '<p>El disco es un gran ejemplo de heavy prog, con mucho órgano, una voz femenina impactante y una batería excelente. Quien más destaca es Doug Ruffman, que conduce muchos de los temas con una batería llena de personalidad y que incluso llegó a tocar en algunas ocasiones con la banda Boston.</p>',
-    '<p>Con Bart Libbly (piano y órgano), Suzanne Rey (voz), Gary Violleti (bajo), Steve Tracy (guitarra) y Doug Ruffman (batería), A Euphonious Wail dejó solo este disco antes de desaparecer. Uno de esos álbumes únicos y oscuros que parecen hechos para ser descubiertos décadas después.</p>',
+    '<p>Durante sus cuatro años de actividad, la banda tocó por la región y compartió escenario con grupos como Iron Butterfly y Steppenwolf. Su único álbum no llegó hasta 1973, editado por Kapp en una tirada pequeña. En su momento se consideró algo “anticuado”, ya que la banda se mantenía fiel a un sonido más cercano al rock psicodélico de unos años antes.</p>',
+    '<p>El disco es un gran ejemplo de heavy prog, con mucho órgano, una voz femenina impactante y una batería excelente. Quien más destaca es Doug Huffman, que conduce muchos de los temas con una batería llena de personalidad y que incluso llegó a tocar en algunas ocasiones con la banda Boston.</p>',
+    '<p>Con Bart Libby (piano y órgano), Suzanne Rey (voz), Gary Violetti (bajo), Steve Tracy (guitarra) y Doug Huffman (batería), A Euphonious Wail dejó solo este disco antes de desaparecer. Uno de esos álbumes únicos y oscuros que parecen hechos para ser descubiertos décadas después.</p>',
   ]),
   'rites-of-spring' => implode("\n", [
     '<p>Formada en Washington D. C. en 1984, Rites of Spring estuvo activa a mediados de los años 80 y es considerada una de las precursoras del post-hardcore.</p>',
@@ -71,7 +71,7 @@ return [
     '<p>El único álbum de la banda tiene 12 canciones, grabadas en febrero de 1985 en los <em>Inner Ear Studios</em> y producidas por Ian MacKaye, de Fugazi y Minor Threat. La banda se separó en enero del año siguiente.</p>',
   ]),
   'presenting-the-fabulous-ronettes-featuring-veronica' => implode("\n", [
-    '<p>Lanzado en 1963 y situado en el puesto 422 de la lista de los 500 mejores álbumes de todos los tiempos de Rolling Stone, “Presenting the Fabulous Ronettes Featuring Veronica” fue grabado en Nueva York por el grupo vocal The Ronettes y producido por Phil Spector.</p>',
+    '<p>Lanzado en 1964 y situado en el puesto 422 de la lista de los 500 mejores álbumes de todos los tiempos de Rolling Stone, “Presenting the Fabulous Ronettes Featuring Veronica” fue grabado por el grupo vocal neoyorquino The Ronettes y producido por Phil Spector.</p>',
     '<p>The Ronettes eran Veronica Bennett, su hermana Estelle Bennett y su prima Nedra Talley. Con sus preciosas voces hacían un R&amp;B maravilloso, mezclado con el rock y el pop de la época. Lanzaron 18 sencillos, pero solo este álbum de estudio.</p>',
     '<p>Las canciones más famosas del álbum son “Be My Baby”, el mayor éxito del grupo, “Baby, I Love You”, “(The Best Part of) Breakin\' Up” y “(Walking) in the Rain”: un verdadero clásico del R&amp;B que los amantes del estilo, y de la música en general, no deberían perderse.</p>',
   ]),
@@ -125,7 +125,7 @@ return [
   ]),
   'orgasm' => implode("\n", [
     '<p>Una especie de pre-Uriah Heep, Head Machine fue un proyecto muy breve liderado por el tecladista Ken Hensley, que lanzó solo este álbum en 1970.</p>',
-    '<p>Junto a Ken Hensley (órgano, piano, guitarra, voz), el proyecto contó con John Leadhen (bajo, voz), Brian Glasscock y Lee Kerslake (batería) y Mike Road (percusión), con un hard rock setentero de calidad, peso, buenas voces y una gran producción.</p>',
+    '<p>Junto a Ken Hensley (órgano, piano, guitarra, voz), el proyecto contó con John Leadhen (bajo, voz), Brian Glascock y Lee Kerslake (batería) y Mike Road (percusión), con un hard rock setentero de calidad, peso, buenas voces y una gran producción.</p>',
     '<p>El álbum tuvo dos portadas: la original, una sugerente imagen de una concha abierta, y una segunda hecha como plan B contra la censura en países más conservadores: una portada minimalista, toda negra, solo con el nombre de la banda, el título y un logo en el centro.</p>',
     '<p>Algunos temas mezclan hard rock con el rock progresivo que se convertiría en el sello de Uriah Heep. Entre las mejores canciones del disco están “Climax – You Tried to Take It All”, “You Must Come With Me”, “Orgasm” y “Scattering Seeds”, que muestran toda la genialidad de Ken Hensley como instrumentista, cantante y compositor.</p>',
   ]),
@@ -133,7 +133,7 @@ return [
     '<p>Formados por Johnny Rotten (voz), Steve Jones (guitarra), Paul Cook (batería) y Glen Matlock (bajo), reemplazado por Sid Vicious tras su salida en 1977, los Sex Pistols necesitan poca presentación: todo el mundo sabe lo que “Never Mind The Bollocks, Here\'s The Sex Pistols” significa para el mundo.</p>',
     '<p>Con letras políticas, como en el sencillo “God Save The Queen”, un aspecto extravagante y actitudes polémicas para la época, los Sex Pistols se formaron en 1975 y son considerados una de las bandas más influyentes de la historia de la música, pese a haber lanzado un solo álbum.</p>',
     '<p>Tras una turbulenta gira por Estados Unidos a principios de 1978, Rotten se marchó y anunció el fin de la banda. Sid Vicious murió de una sobredosis en febrero del año siguiente, 1979.</p>',
-    '<p>El resto es historia. Cuéntanos en los comentarios cuál es tu canción favorita y si los Sex Pistols marcaron tu vida.</p>',
+    '<p>El resto es historia.</p>',
   ]),
   'head-over-heels' => implode("\n", [
     '<p>Producido por Buzz Clifford y Daniel Moore, el power trio de Michael Urso (bajo y voz), Paul Frank (guitarra y voz) y John Bredeau (batería y percusión) lanzó la joya homónima “Head Over Heels” en 1971.</p>',
@@ -171,7 +171,7 @@ return [
   ]),
   'jerusalem' => implode("\n", [
     '<p>Producida por Ian Gillan, cantante de Deep Purple, Jerusalem es otra de esas bandas que quedaron a la sombra de los gigantes de los años 70, como Led Zeppelin, Black Sabbath y Deep Purple, y perdieron el impulso para seguir y lanzar nuevos trabajos.</p>',
-    '<p>Con Lynden Williams (voz), Bob Cook (guitarra), Bill Hinde (guitarra), Paul Dean (bajo) y Ray Sparrow (batería), Jerusalem ofrece proto-metal en “Frustration”, riffs de blues distorsionados en “Hooded Eagle”, y voces potentes y una atmósfera oscura en el segundo tema, “Primitive Man”.</p>',
+    '<p>Con Lynden Williams (voz), Bob Cooke (guitarra), Bill Hinde (guitarra), Paul Dean (bajo) y Ray Sparrow (batería), Jerusalem ofrece proto-metal en “Frustration”, riffs de blues distorsionados en “Hooded Eagle”, y voces potentes y una atmósfera oscura en el segundo tema, “Primitive Man”.</p>',
     '<p>La banda se disolvió tras el lanzamiento, y el álbum pasó mucho tiempo perdido en los rincones oscuros del hard rock de los años 70. Cobró nueva vida en 2004 con una reedición en CD de Universal, que lo dio a conocer a mucha gente más de 32 años después de su salida.</p>',
   ]),
 ];

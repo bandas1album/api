@@ -61,9 +61,9 @@ return [
   ]),
   'a-euphonious-wail' => implode("\n", [
     '<p>A Euphonious Wail were one of those bands that emerged in the late 1960s, made some noise for a few years and vanished soon after releasing their only album. Formed in Santa Rosa, California, they were strongly influenced by the San Francisco psychedelic scene, especially names such as Big Brother &amp; the Holding Company and Jefferson Airplane.</p>',
-    '<p>During their four active years, the band played around the region and shared the stage with the likes of Iron Butterfly and Steppenwolf. Their only album didn\'t arrive until 1972, released by Kapp in a small pressing. At the time it was considered somewhat “dated”, since the band stuck to a sound closer to the psychedelic rock of a few years earlier.</p>',
-    '<p>The record is a fine example of heavy prog, with plenty of organ, striking female vocals and great drumming. The standout is Doug Ruffman, who drives many of the tracks with drumming full of personality and even played with the band Boston at times.</p>',
-    '<p>With Bart Libbly (piano and organ), Suzanne Rey (vocals), Gary Violleti (bass), Steve Tracy (guitar) and Doug Ruffman (drums), A Euphonious Wail left only this record before disappearing. One of those obscure single albums that seem made to be discovered decades later.</p>',
+    '<p>During their four active years, the band played around the region and shared the stage with the likes of Iron Butterfly and Steppenwolf. Their only album didn\'t arrive until 1973, released by Kapp in a small pressing. At the time it was considered somewhat “dated”, since the band stuck to a sound closer to the psychedelic rock of a few years earlier.</p>',
+    '<p>The record is a fine example of heavy prog, with plenty of organ, striking female vocals and great drumming. The standout is Doug Huffman, who drives many of the tracks with drumming full of personality and even played with the band Boston at times.</p>',
+    '<p>With Bart Libby (piano and organ), Suzanne Rey (vocals), Gary Violetti (bass), Steve Tracy (guitar) and Doug Huffman (drums), A Euphonious Wail left only this record before disappearing. One of those obscure single albums that seem made to be discovered decades later.</p>',
   ]),
   'rites-of-spring' => implode("\n", [
     '<p>Formed in Washington, D.C., in 1984, Rites of Spring were active in the mid-1980s and are considered one of the forerunners of post-hardcore.</p>',
@@ -71,7 +71,7 @@ return [
     '<p>The band\'s only album has 12 songs, recorded in February 1985 at <em>Inner Ear Studios</em> and produced by Ian MacKaye, of Fugazi and Minor Threat. The band broke up in January of the following year.</p>',
   ]),
   'presenting-the-fabulous-ronettes-featuring-veronica' => implode("\n", [
-    '<p>Released in 1963 and ranked number 422 on Rolling Stone\'s list of the 500 greatest albums of all time, “Presenting the Fabulous Ronettes Featuring Veronica” was recorded in New York by the vocal group The Ronettes and produced by Phil Spector.</p>',
+    '<p>Released in 1964 and ranked number 422 on Rolling Stone\'s list of the 500 greatest albums of all time, “Presenting the Fabulous Ronettes Featuring Veronica” was recorded by the New York vocal group The Ronettes and produced by Phil Spector.</p>',
     '<p>The Ronettes were Veronica Bennett, her sister Estelle Bennett and their cousin Nedra Talley. With their gorgeous voices they made wonderful R&amp;B mixed with the rock and pop of the time. They released 18 singles, but only this one studio album.</p>',
     '<p>The album\'s most famous songs are “Be My Baby”, the group\'s biggest hit, “Baby, I Love You”, “(The Best Part of) Breakin\' Up” and “(Walking) in the Rain”: a true R&amp;B classic that fans of the style, and of music in general, shouldn\'t miss.</p>',
   ]),
@@ -125,7 +125,7 @@ return [
   ]),
   'orgasm' => implode("\n", [
     '<p>A kind of pre-Uriah Heep, Head Machine were a very short-lived project led by keyboardist Ken Hensley, who released only this album in 1970.</p>',
-    '<p>Alongside Ken Hensley (organ, piano, guitar, vocals), the project featured John Leadhen (bass, vocals), Brian Glasscock and Lee Kerslake (drums) and Mike Road (percussion), playing quality 1970s hard rock with weight, fine vocals and great production.</p>',
+    '<p>Alongside Ken Hensley (organ, piano, guitar, vocals), the project featured John Leadhen (bass, vocals), Brian Glascock and Lee Kerslake (drums) and Mike Road (percussion), playing quality 1970s hard rock with weight, fine vocals and great production.</p>',
     '<p>The album had two covers: the original, a suggestive image of an open shell, and a second one made as a plan B against censorship in more conservative countries — a minimalist, all-black cover with just the band\'s name, the title and a logo in the centre.</p>',
     '<p>Some tracks mix hard rock with the progressive rock that would become Uriah Heep\'s trademark. Among the record\'s finest songs are “Climax – You Tried to Take It All”, “You Must Come With Me”, “Orgasm” and “Scattering Seeds”, which show all of Ken Hensley\'s genius as an instrumentalist, singer and songwriter.</p>',
   ]),
@@ -133,7 +133,7 @@ return [
     '<p>Formed by Johnny Rotten (vocals), Steve Jones (guitar), Paul Cook (drums) and Glen Matlock (bass), who was replaced by Sid Vicious after leaving in 1977, the Sex Pistols need little introduction: everyone knows what “Never Mind The Bollocks, Here\'s The Sex Pistols” means to the world.</p>',
     '<p>With political lyrics, as in the single “God Save The Queen”, an outlandish look and attitudes that were controversial for the time, the Sex Pistols were formed in 1975 and are considered one of the most influential bands in music history, despite having released only one album: a true one-album wonder.</p>',
     '<p>After a turbulent US tour in early 1978, Rotten walked out and announced the end of the band. Sid Vicious died of an overdose in February of the following year, 1979.</p>',
-    '<p>The rest is history. Tell us in the comments which song is your favourite and whether the Sex Pistols left a mark on your life.</p>',
+    '<p>The rest is history.</p>',
   ]),
   'head-over-heels' => implode("\n", [
     '<p>Produced by Buzz Clifford and Daniel Moore, the power trio of Michael Urso (bass and vocals), Paul Frank (guitar and vocals) and John Bredeau (drums and percussion) released the self-titled gem “Head Over Heels” in 1971.</p>',
@@ -171,7 +171,7 @@ return [
   ]),
   'jerusalem' => implode("\n", [
     '<p>Produced by Deep Purple singer Ian Gillan, Jerusalem are another of those bands that stayed in the shadow of the giants of the 1970s — such as Led Zeppelin, Black Sabbath and Deep Purple — and lost the momentum to carry on and release new work.</p>',
-    '<p>With Lynden Williams (vocals), Bob Cook (guitar), Bill Hinde (guitar), Paul Dean (bass) and Ray Sparrow (drums), Jerusalem serve up proto-metal on “Frustration”, distorted blues riffs on “Hooded Eagle”, powerful vocals and a dark atmosphere on the second track, “Primitive Man”.</p>',
+    '<p>With Lynden Williams (vocals), Bob Cooke (guitar), Bill Hinde (guitar), Paul Dean (bass) and Ray Sparrow (drums), Jerusalem serve up proto-metal on “Frustration”, distorted blues riffs on “Hooded Eagle”, powerful vocals and a dark atmosphere on the second track, “Primitive Man”.</p>',
     '<p>The band folded after the release, and the album spent a long time lost in the obscure corners of 1970s hard rock. It got a new lease of life in 2004 with a CD reissue by Universal, which introduced it to many people more than 32 years after it came out.</p>',
   ]),
 ];

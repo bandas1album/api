@@ -13,3 +13,4 @@ require_once $dirbase . '/utils/spotify_embed.php';
 require_once $dirbase . '/utils/revalidate.php';
 require_once $dirbase . '/utils/genre_merge.php';
 require_once $dirbase . '/utils/revisions.php';
+require_once $dirbase . '/utils/shop_link.php';

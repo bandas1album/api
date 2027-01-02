@@ -455,6 +455,7 @@ add_action('save_post', function ($post_id) {
         if (!in_array($platform, $allowed_platforms, true)) {
             continue;
         }
+        $url = $platform === 'amazon' ? api_shop_link(wp_unslash($url)) : $url;
         $links[$platform] = $url !== '' ? esc_url_raw($url) : null;
     }
     api_update_json_meta($post_id, 'links', $links);
