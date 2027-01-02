@@ -129,21 +129,7 @@ function api_album_get_all($request) {
     'total_items' => (int) $query->found_posts,
   ];
 
-  $post_ids = wp_list_pluck($query->posts, 'ID');
-  $covers = api_album_cover_urls($post_ids, 'thumbnail');
-
-  foreach ($query->posts as $post) {
-    $post_id = (int) $post->ID;
-    $released = get_post_meta($post_id, 'released', true);
-    $response['data'][] = [
-      'title' => api_decode_text(get_the_title($post_id)),
-      'artist' => api_decode_text(get_post_meta($post_id, 'artist', true)),
-      'slug' => $post->post_name,
-      'cover' => $covers[$post_id] ?? null,
-      'released' => $released ? (string) $released : null,
-      'modified' => get_post_modified_time('c', true, $post),
-    ];
-  }
+  $response['data'] = api_album_list_items($query->posts);
 
   return rest_ensure_response($response);
 }

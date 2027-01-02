@@ -17,23 +17,32 @@ add_filter('posts_search', function ($search, $query) {
     return $search;
   }
 
-  $like = '%' . $wpdb->esc_like($query->get('s')) . '%';
+  // Cada palavra precisa aparecer no título, no texto ou no artista, para que
+  // "álbum artista" encontre o disco mesmo com os dados em campos diferentes.
+  $words = preg_split('/\s+/u', trim((string) $query->get('s')), -1, PREG_SPLIT_NO_EMPTY);
+  $words = array_slice($words ?: [], 0, 8);
 
-  return $wpdb->prepare(
-    " AND (
-      {$wpdb->posts}.post_title LIKE %s
-      OR {$wpdb->posts}.post_content LIKE %s
-      OR EXISTS (
-        SELECT 1 FROM {$wpdb->postmeta}
-        WHERE post_id = {$wpdb->posts}.ID
-          AND meta_key = 'artist'
-          AND meta_value LIKE %s
-      )
-    ) ",
-    $like,
-    $like,
-    $like
-  );
+  $where = '';
+  foreach ($words as $word) {
+    $like = '%' . $wpdb->esc_like($word) . '%';
+    $where .= $wpdb->prepare(
+      " AND (
+        {$wpdb->posts}.post_title LIKE %s
+        OR {$wpdb->posts}.post_content LIKE %s
+        OR EXISTS (
+          SELECT 1 FROM {$wpdb->postmeta}
+          WHERE post_id = {$wpdb->posts}.ID
+            AND meta_key = 'artist'
+            AND meta_value LIKE %s
+        )
+      ) ",
+      $like,
+      $like,
+      $like
+    );
+  }
+
+  return $where;
 }, 10, 2);
 
 add_filter('manage_album_posts_columns', function ($columns) {

@@ -43,6 +43,95 @@ function api_album_cover_urls(array $post_ids, $size = 'thumbnail') {
   return $urls;
 }
 
+/** Capa de 400px para telas de alta densidade (srcset no front). */
+const API_COVER_CARD_SIZE = 'album-card';
+
+add_action('after_setup_theme', function () {
+  add_image_size(API_COVER_CARD_SIZE, 400, 400, true);
+});
+
+/**
+ * URL da capa de 400px, ou null se ela ainda não foi gerada. Não usa o fallback
+ * do WordPress, que devolveria o arquivo original (bem mais pesado).
+ */
+function api_album_card_cover_url($post_id) {
+  $attachment_id = (int) get_post_meta($post_id, 'cover', true);
+  if ($attachment_id <= 0) {
+    return null;
+  }
+
+  $src = image_get_intermediate_size($attachment_id, API_COVER_CARD_SIZE);
+  return !empty($src['url']) ? $src['url'] : null;
+}
+
+/**
+ * Gera a capa de 400px dos álbuns já cadastrados, em lotes pequenos via WP-Cron.
+ * Uploads novos já ganham esse tamanho automaticamente.
+ */
+add_action('init', function () {
+  if (get_option('api_cover_card_backfilled') || wp_next_scheduled('api_cover_card_backfill')) {
+    return;
+  }
+  wp_schedule_single_event(time() + 30, 'api_cover_card_backfill');
+}, 30);
+
+add_action('api_cover_card_backfill', function () {
+  global $wpdb;
+
+  require_once ABSPATH . 'wp-admin/includes/image.php';
+
+  $last_id = (int) get_option('api_cover_card_last_id', 0);
+  $post_ids = $wpdb->get_col($wpdb->prepare(
+    "SELECT ID FROM {$wpdb->posts}
+     WHERE post_type = 'album' AND post_status NOT IN ('trash', 'auto-draft') AND ID > %d
+     ORDER BY ID ASC LIMIT 10",
+    $last_id
+  ));
+
+  if (!$post_ids) {
+    update_option('api_cover_card_backfilled', 1, true);
+    delete_option('api_cover_card_last_id');
+    return;
+  }
+
+  foreach ($post_ids as $post_id) {
+    // Avança antes de processar: um arquivo problemático não trava a fila.
+    update_option('api_cover_card_last_id', (int) $post_id, false);
+
+    $attachment_id = (int) get_post_meta($post_id, 'cover', true);
+    if ($attachment_id > 0 && !image_get_intermediate_size($attachment_id, API_COVER_CARD_SIZE)) {
+      wp_update_image_subsizes($attachment_id);
+    }
+  }
+});
+
+/**
+ * Formato de álbum usado nas listagens (home, categorias, conta do usuário).
+ *
+ * @param WP_Post[] $posts
+ */
+function api_album_list_items(array $posts) {
+  $post_ids = wp_list_pluck($posts, 'ID');
+  $covers = api_album_cover_urls($post_ids, 'thumbnail');
+
+  $items = [];
+  foreach ($posts as $post) {
+    $post_id = (int) $post->ID;
+    $released = get_post_meta($post_id, 'released', true);
+    $items[] = [
+      'title' => api_decode_text(get_the_title($post_id)),
+      'artist' => api_decode_text(get_post_meta($post_id, 'artist', true)),
+      'slug' => $post->post_name,
+      'cover' => $covers[$post_id] ?? null,
+      'cover_card' => api_album_card_cover_url($post_id),
+      'released' => $released ? (string) $released : null,
+      'modified' => get_post_modified_time('c', true, $post),
+    ];
+  }
+
+  return $items;
+}
+
 /**
  * Keep numeric released_year in sync with released datetime meta.
  */
