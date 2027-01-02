@@ -34,6 +34,7 @@ require_once $dirbase . '/endpoints/user/index.php';
 require_once $dirbase . '/endpoints/album/index.php';
 require_once $dirbase . '/endpoints/menu/index.php';
 require_once $dirbase . '/endpoints/insights/index.php';
+require_once $dirbase . '/endpoints/comments/index.php';
 
 // Importer
 require_once $dirbase . '/importer/index.php';

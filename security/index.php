@@ -32,7 +32,14 @@ function api_allowed_origins() {
  */
 function api_rate_limit($bucket, $max = 5, $window = 900) {
   $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
-  $key = 'api_rl_' . md5($bucket . '|' . $ip);
+  return api_rate_limit_key($bucket . '|' . $ip, $max, $window);
+}
+
+/**
+ * @return true|WP_Error
+ */
+function api_rate_limit_key($id, $max, $window) {
+  $key = 'api_rl_' . md5($id);
   $count = (int) get_transient($key);
 
   if ($count >= $max) {
@@ -119,7 +126,8 @@ remove_action('wp_head', 'wlwmanifest_link');
 
 add_filter('rest_endpoints', function ($endpoints) {
   foreach (array_keys($endpoints) as $route) {
-    if (preg_match('#^/wp/v2/users#', $route)) {
+    // Comentários só pelas rotas do tema, que têm limite e validação.
+    if (preg_match('#^/wp/v2/(users|comments)#', $route)) {
       unset($endpoints[$route]);
     }
   }
