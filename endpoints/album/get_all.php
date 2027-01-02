@@ -43,6 +43,8 @@ function api_album_get_all($request) {
   }
 
   if ($category === 'genre') {
+    $term = api_get_genre_by_slug($slug);
+    $slug = $term ? $term->slug : $slug;
     $args['tax_query'] = [
       [
         'taxonomy' => 'genre',
@@ -51,7 +53,6 @@ function api_album_get_all($request) {
       ],
     ];
 
-    $term = get_term_by('slug', $slug, 'genre');
     if ($term && !is_wp_error($term)) {
       $title = api_term_title($term->slug, $term->name);
       $response['meta']['context'] = [

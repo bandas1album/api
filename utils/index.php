@@ -11,4 +11,5 @@ require_once $dirbase . '/utils/tracklist.php';
 require_once $dirbase . '/utils/credits.php';
 require_once $dirbase . '/utils/spotify_embed.php';
 require_once $dirbase . '/utils/revalidate.php';
+require_once $dirbase . '/utils/genre_merge.php';
 require_once $dirbase . '/utils/revisions.php';

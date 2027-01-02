@@ -925,6 +925,10 @@ function bandas_import_get_or_create_term( $name, $taxonomy ) {
 	if ( '' === $name ) {
 		return false;
 	}
+	if ( 'genre' === $taxonomy ) {
+		// nome antigo de um gênero que foi unido a outro
+		$name = api_genre_aliases()[ sanitize_title( $name ) ] ?? $name;
+	}
 
 	// busca exata pelo nome
 	$term = get_term_by( 'name', $name, $taxonomy );
