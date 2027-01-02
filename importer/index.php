@@ -560,7 +560,8 @@ function bandas_import_field( $row, $map, $key ) {
  * Álbum já cadastrado com o mesmo título E artista. Só o título não basta:
  * bandas diferentes têm discos homônimos.
  */
-function bandas_import_find_existing( $title, $artist ) {
+// O ano só desempata quando há mais de um álbum com o mesmo título e artista.
+function bandas_import_find_existing( $title, $artist, $released = '' ) {
 	global $wpdb;
 
 	$normalize = function ( $text ) {
@@ -579,15 +580,20 @@ function bandas_import_find_existing( $title, $artist ) {
 	) );
 
 	$artist = $normalize( $artist );
+	$year = api_released_to_year( bandas_import_parse_released( $released ) );
+	$first = null;
 	foreach ( $ids as $id ) {
 		$other = $normalize( get_post_meta( $id, 'artist', true ) );
 		// sem artista de um dos lados não dá pra distinguir: trata como duplicado
 		if ( '' === $artist || '' === $other || $artist === $other ) {
-			return get_post( $id );
+			if ( ! $year || $year === api_released_to_year( get_post_meta( $id, 'released', true ) ) ) {
+				return get_post( $id );
+			}
+			$first = $first ?? $id;
 		}
 	}
 
-	return null;
+	return $first ? get_post( $first ) : null;
 }
 
 function bandas_import_process_row( $linha, $row ) {
@@ -599,7 +605,7 @@ function bandas_import_process_row( $linha, $row ) {
 	}
 
 	// evita duplicar
-	$existing = bandas_import_find_existing( $title, bandas_import_field( $row, $map, 'artist' ) );
+	$existing = bandas_import_find_existing( $title, bandas_import_field( $row, $map, 'artist' ), bandas_import_field( $row, $map, 'released' ) );
 	$fillers = array(
 		'vídeos'   => 'bandas_import_fill_videos',
 		'créditos' => 'bandas_import_fill_credits',
