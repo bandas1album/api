@@ -38,6 +38,12 @@ function api_album_get_by_slug($request) {
     ];
   }
 
+  // Álbuns antigos ainda podem ter o link de download salvo no meta; nunca expor.
+  $links = json_decode(get_post_meta($album->ID, 'links', true));
+  if (is_object($links)) {
+    unset($links->download);
+  }
+
   $author = get_userdata($album->post_author);
   $spotify_embed = api_normalize_spotify_embed(get_post_meta($album->ID, 'spotify_embed', true));
 
@@ -53,7 +59,7 @@ function api_album_get_by_slug($request) {
     'released' => get_post_meta($album->ID, 'released', true),
     'country' => $country,
     'label' => api_decode_text(get_post_meta($album->ID, 'label', true)),
-    'links' => json_decode(get_post_meta($album->ID, 'links', true)),
+    'links' => $links,
     'spotify_embed' => $spotify_embed !== '' ? $spotify_embed : null,
     'tracklist' => api_normalize_album_tracklist(get_post_meta($album->ID, 'tracklist', true)),
     'credits' => api_normalize_album_credits(get_post_meta($album->ID, 'credits', true), true),

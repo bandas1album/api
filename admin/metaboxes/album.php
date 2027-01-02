@@ -130,7 +130,7 @@ function render_album_details_metabox($post) {
     $credits   = api_normalize_album_credits(get_post_meta($post->ID, 'credits', true));
     $spotify_embed = (string) get_post_meta($post->ID, 'spotify_embed', true);
 
-    $link_platforms = ['amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia', 'download'];
+    $link_platforms = ['amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia'];
     $released_input = bandas_album_released_for_input($released);
     $person_search = [
         'url' => admin_url('admin-ajax.php'),
@@ -432,7 +432,7 @@ add_action('save_post', function ($post_id) {
         }
     }
 
-    $allowed_platforms = ['amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia', 'download'];
+    $allowed_platforms = ['amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia'];
     $links = [];
     foreach ($_POST['links'] ?? [] as $platform => $url) {
         $platform = sanitize_key($platform);

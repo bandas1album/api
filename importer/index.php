@@ -35,7 +35,6 @@ function bandas_import_column_map() {
 		'spotify'   => 'Spotify',
 		'youtube'   => 'Youtube',
 		'wikipedia' => 'Wikipedia',
-		'download'  => 'Download',
 	);
 }
 
@@ -155,7 +154,6 @@ function bandas_import_render_page() {
 					<tr><th><label>Spotify</label></th><td><input type="url" name="spotify" class="regular-text"></td></tr>
 					<tr><th><label>Youtube</label></th><td><input type="url" name="youtube" class="regular-text"></td></tr>
 					<tr><th><label>Wikipedia</label></th><td><input type="url" name="wikipedia" class="regular-text"></td></tr>
-					<tr><th><label>Download</label></th><td><input type="url" name="download" class="regular-text"></td></tr>
 				</table>
 				<p>
 					<button type="submit" id="bandas-single-submit" class="button button-primary">Importar este item</button>
@@ -499,8 +497,8 @@ add_action( 'wp_ajax_bandas_import_single', function () {
 
 	// campos de texto curto (título, artista, ano, gravadora, gênero, país)
 	$text_fields = array( 'title', 'artist', 'released', 'label', 'genre', 'country' );
-	// campos de URL (capa + os 7 links)
-	$url_fields = array( 'cover_url', 'amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia', 'download' );
+	// campos de URL (capa + os 6 links)
+	$url_fields = array( 'cover_url', 'amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia' );
 
 	$row = array();
 
@@ -765,7 +763,7 @@ function bandas_import_parse_tracklist( $raw ) {
 }
 
 function bandas_import_build_links( $row, $map ) {
-	$keys = array( 'amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia', 'download' );
+	$keys = array( 'amazon', 'deezer', 'lastfm', 'spotify', 'youtube', 'wikipedia' );
 	$links = array();
 	foreach ( $keys as $k ) {
 		// coluna pode nem existir no $map, ou existir e vir vazia/nula na planilha — em qualquer
