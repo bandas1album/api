@@ -15,7 +15,7 @@ function api_user_post($request) {
   }
 
   if (username_exists($username) || email_exists($email)) {
-    return new WP_Error('error', api_text('E-mail já cadastrado.', 'This email or username is already registered.'), ['status' => 403]);
+    return new WP_Error('error', api_text('E-mail ou usuário já cadastrado.', 'This email or username is already registered.'), ['status' => 403]);
   }
 
   $user_id = wp_insert_user([
