@@ -33,7 +33,7 @@ function bandas_import_column_map() {
 		'description'    => 'Descrição',
 		'description_en' => 'Descrição em inglês',
 		'description_es' => 'Descrição em espanhol',
-		'old_text'  => 'Texto atual', // com Completar = "corrigir descrição": assinatura do texto que será trocado
+		'old_text'  => 'Texto atual', // com Completar = "corrigir descrição" ou "corrigir créditos": assinatura do que será trocado
 		'amazon'    => 'Afiliado',    // a chave precisa bater com links.amazon
 		'deezer'    => 'Deezer',
 		'lastfm'    => 'Last.fm',
@@ -609,6 +609,7 @@ function bandas_import_process_row( $linha, $row ) {
 	$fillers = array(
 		'vídeos'   => 'bandas_import_fill_videos',
 		'créditos' => 'bandas_import_fill_credits',
+		'corrigir créditos' => 'bandas_import_replace_credits',
 		'descrição' => 'bandas_import_fill_descriptions',
 		'corrigir descrição' => 'bandas_import_replace_description',
 		'cadastro' => 'bandas_import_fill_album',
@@ -870,11 +871,11 @@ function bandas_import_missing_fields( $id ) {
 /**
  * Preenche os créditos de um álbum que ainda não tem nenhum.
  */
-function bandas_import_fill_credits( $linha, $post, $row, $map ) {
+function bandas_import_fill_credits( $linha, $post, $row, $map, $replace = false ) {
 	$result = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
 
 	$current = json_decode( (string) get_post_meta( $post->ID, 'credits', true ), true );
-	if ( ! empty( $current ) ) {
+	if ( ! empty( $current ) && ! $replace ) {
 		return $result + array( 'detalhe' => 'já tem créditos (post ' . $post->ID . ')' );
 	}
 
@@ -899,6 +900,19 @@ function bandas_import_fill_credits( $linha, $post, $row, $map ) {
 	bandas_request_frontend_revalidate( $post->ID, array( '/album/' . $post->post_name ) );
 	$result['status'] = 'atualizado';
 	return $result + array( 'detalhe' => 'post ' . $post->ID . ': ' . count( $credits ) . ' crédito(s)' );
+}
+
+/** Troca os créditos só se os do cadastro ainda forem os que foram revisados. */
+function bandas_import_replace_credits( $linha, $post, $row, $map ) {
+	$names = '';
+	foreach ( api_normalize_album_credits( get_post_meta( $post->ID, 'credits', true ) ) as $credit ) {
+		$person = get_post( absint( $credit['person_id'] ?? 0 ) );
+		$names .= $person ? $person->post_title : '';
+	}
+	if ( '' === $names || bandas_import_text_signature( $names ) !== bandas_import_field( $row, $map, 'old_text' ) ) {
+		return array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado', 'detalhe' => 'os créditos do cadastro já são outros (post ' . $post->ID . ')' );
+	}
+	return bandas_import_fill_credits( $linha, $post, $row, $map, true );
 }
 
 /**
