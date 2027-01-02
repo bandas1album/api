@@ -69,10 +69,13 @@ function api_get_pearl() {
   }
 
   $row = array_column($rows, null, 'id')[$id];
-  return api_album_list_items([get_post($id)])[0] + [
+  $album = api_album_list_items([get_post($id)])[0];
+  return [
     'year' => $row['year'] ?: null,
+    // Só o nome: na lista de álbuns o país é um objeto com endereço.
+    'country' => $album['country']['title'] ?? null,
     'genres' => array_map('api_term_title', array_keys($row['genres']), $row['genres']),
     'tracks' => $row['tracks'],
     'until' => api_pearl_start()->modify('+1 day')->format('c'),
-  ];
+  ] + $album;
 }
