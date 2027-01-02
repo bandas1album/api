@@ -47,6 +47,8 @@ function bandas_import_column_map() {
 		'new_released' => 'Ano novo',
 		'new_label'    => 'Gravadora nova',
 		'new_country'  => 'País novo',
+		'new_artist'   => 'Artista novo',
+		'new_genre'    => 'Gênero novo', // separado por ; ou ,
 		'old_cover' => 'Capa atual', // com Completar = "trocar capa": nome do arquivo que será trocado
 		'fill'      => 'Completar',    // "vídeos", "créditos", "descrição" ou "cadastro" (o resto): preenche o que falta num álbum que já existe
 	);
@@ -850,7 +852,7 @@ function bandas_import_fill_album( $linha, $post, $row, $map ) {
 }
 
 /**
- * Corrige título, ano, gravadora e país. Cada campo só muda se o do cadastro
+ * Corrige título, artista, ano, gravadora, país e gêneros. Cada campo só muda se o do cadastro
  * ainda for o valor atual informado na planilha. O endereço do álbum não muda.
  */
 function bandas_import_correct_album( $linha, $post, $row, $map ) {
@@ -883,7 +885,25 @@ function bandas_import_correct_album( $linha, $post, $row, $map ) {
 		}
 	}
 
-	// O álbum foi achado pelo título da planilha, então o atual já confere.
+	$genres  = bandas_import_split_multi( bandas_import_field( $row, $map, 'new_genre' ) );
+	$old     = bandas_import_split_multi( bandas_import_field( $row, $map, 'genre' ) );
+	$terms   = get_the_terms( $id, 'genre' );
+	$current = $terms && ! is_wp_error( $terms ) ? wp_list_pluck( $terms, 'name' ) : array();
+	$lower   = fn( $names ) => array_map( fn( $name ) => mb_strtolower( api_decode_text( $name ) ), $names );
+	if ( $genres && count( $old ) === count( $current ) && ! array_diff( $lower( $old ), $lower( $current ) ) ) {
+		$term_ids = array_filter( array_map( fn( $name ) => bandas_import_get_or_create_term( $name, 'genre' ), $genres ) );
+		if ( $term_ids && ! is_wp_error( wp_set_object_terms( $id, $term_ids, 'genre' ) ) ) {
+			$fixed[] = 'gêneros';
+		}
+	}
+
+	// O álbum foi achado pelo título e pelo artista da planilha, então os atuais já conferem.
+	$artist = bandas_import_field( $row, $map, 'new_artist' );
+	if ( $artist && '' !== bandas_import_field( $row, $map, 'artist' ) && $artist !== api_decode_text( get_post_meta( $id, 'artist', true ) ) ) {
+		update_post_meta( $id, 'artist', wp_slash( $artist ) );
+		$fixed[] = 'artista';
+	}
+
 	$title = bandas_import_field( $row, $map, 'new_title' );
 	if ( $title && $title !== api_decode_text( $post->post_title ) ) {
 		$updated = wp_update_post( array( 'ID' => $id, 'post_title' => wp_slash( $title ) ), true );
