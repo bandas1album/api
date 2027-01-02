@@ -4,26 +4,18 @@
 // ID de afiliado, válido na Amazon brasileira.
 const BANDAS_AMAZON_TAG = 'bandas1album-20';
 
-// Links curtos copiados sem código de afiliado => endereço completo do produto.
-const BANDAS_AMAZON_SHORT_LINKS = [
-  'https://amzn.eu/d/3vmikVw' => 'https://www.amazon.co.uk/dp/B00MQX8TXE',
-  'https://a.co/d/5mJbf5z' => 'https://www.amazon.com.br/dp/B09CSS5GW7',
-  'https://a.co/d/hGSqsog' => 'https://www.amazon.com.br/dp/B000HOJCJ4',
-  'https://a.co/d/6olwO5K' => 'https://www.amazon.com.br/dp/B06XXKZK8C',
-  'https://a.co/d/0RM9wn1' => 'https://www.amazon.com.br/dp/B00N4819C8',
-  'https://a.co/d/creGLkH' => 'https://www.amazon.com.br/dp/B084RG2RFC',
-  'https://a.co/d/gP66DYu' => 'https://www.amazon.com.br/dp/B00447G2NY',
-  'https://a.co/d/9BYlGBp' => 'https://www.amazon.com.br/dp/B001B2KUHO',
-];
+// Código antigo: é trocado pelo atual.
+const BANDAS_AMAZON_OLD_TAG = 'kvnol08-20';
 
 // Produtos cadastrados com link da Amazon de outro país que também existem na
 // brasileira, a única em que o código rende comissão (conferidos em 02/01/2027).
 const BANDAS_AMAZON_BR_PRODUCTS = [
-  'B000025ARY', 'B00005ARRS', 'B000E8M5P6', 'B000J4QPYC', 'B00164POKK',
-  'B002BADP36', 'B002Q4RU6A', 'B0039KHZ7Y', 'B003L0TAAC', 'B004LOB98S',
-  'B0086718RS', 'B008FVJ192', 'B00AO06MM6', 'B00GWWL0PY', 'B00JC169WG',
-  'B00XD8FG14', 'B019LJN2QO', 'B01AIRIDZS', 'B01EMFBS8G', 'B07989QN51',
-  'B07XH4M1BL', 'B082321YYR', 'B08GPGCY2C',
+  'B000025ARY', 'B00005ARRS', 'B000E8M5P6', 'B000EMSIV2', 'B000J4QPYC',
+  'B000LE1EHS', 'B00164POKK', 'B002BADP36', 'B002Q4RU6A', 'B0039KHZ7Y',
+  'B003L0TAAC', 'B004LOB98S', 'B0083F5JU0', 'B0086718RS', 'B008FVJ192',
+  'B00AO06MM6', 'B00GWWL0PY', 'B00JC169WG', 'B00XD8FG14', 'B019LJN2QO',
+  'B01AIRIDZS', 'B01EMFBS8G', 'B07989QN51', 'B079H39TB1', 'B07XH4M1BL',
+  'B082321YYR', 'B08645FD77', 'B08GPGCY2C',
 ];
 
 /**
@@ -33,8 +25,11 @@ const BANDAS_AMAZON_BR_PRODUCTS = [
  */
 function api_shop_link($url)
 {
+  static $short_links = null;
+  $short_links ??= require get_template_directory() . '/data/amazon-short-links.php';
+
   $url = trim((string) $url);
-  $url = BANDAS_AMAZON_SHORT_LINKS[$url] ?? $url;
+  $url = $short_links[$url] ?? $url;
   $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
 
   if (preg_match('/^(amzn\.to|amzn\.eu|a\.co|link\.amazon|meli\.la|([a-z0-9-]+\.)*mercadoli[vb]re\.com(\.[a-z]{2})?)$/', $host)) {
@@ -45,7 +40,7 @@ function api_shop_link($url)
   }
 
   parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $query);
-  if (!empty($query['tag'])) {
+  if (!empty($query['tag']) && $query['tag'] !== BANDAS_AMAZON_OLD_TAG) {
     return $url;
   }
 
