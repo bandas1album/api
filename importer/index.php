@@ -419,14 +419,22 @@ function bandas_import_parse_csv( $tmp_path ) {
 	if ( ! $handle ) {
 		return new WP_Error( 'file', 'Não consegui abrir o arquivo enviado.' );
 	}
-	$header = fgetcsv( $handle );
+	// Sem caractere de escape: as listas em JSON têm \" dentro, e o padrão do PHP as quebra.
+	$header = fgetcsv( $handle, null, ',', '"', '' );
 	if ( ! $header ) {
 		fclose( $handle );
 		return new WP_Error( 'empty', 'Planilha vazia ou inválida.' );
 	}
+	// Marcador invisível (BOM) que Excel e afins põem no começo do arquivo.
+	$header[0] = preg_replace( '/^\xEF\xBB\xBF/', '', $header[0] );
 	$header = array_map( 'trim', $header );
+	$title  = bandas_import_column_map()['title'];
+	if ( ! in_array( $title, $header, true ) ) {
+		fclose( $handle );
+		return new WP_Error( 'header', 'Não achei a coluna "' . $title . '" na primeira linha. Nada foi importado.' );
+	}
 	$rows = array();
-	while ( ( $line = fgetcsv( $handle ) ) !== false ) {
+	while ( ( $line = fgetcsv( $handle, null, ',', '"', '' ) ) !== false ) {
 		if ( count( $line ) === 1 && trim( $line[0] ) === '' ) {
 			continue; // linha em branco
 		}
