@@ -33,7 +33,7 @@ function bandas_import_column_map() {
 		'description'    => 'Descrição',
 		'description_en' => 'Descrição em inglês',
 		'description_es' => 'Descrição em espanhol',
-		'old_text'  => 'Texto atual', // com Completar = "corrigir descrição" ou "corrigir créditos": assinatura do que será trocado
+		'old_text'  => 'Texto atual', // com Completar = "corrigir descrição" "corrigir créditos" ou "trocar faixas": assinatura do que será trocado
 		'amazon'    => 'Afiliado',    // a chave precisa bater com links.amazon
 		'deezer'    => 'Deezer',
 		'lastfm'    => 'Last.fm',
@@ -622,6 +622,7 @@ function bandas_import_process_row( $linha, $row ) {
 		'corrigir cadastro' => 'bandas_import_correct_album',
 		'trocar vídeo' => 'bandas_import_replace_video',
 		'trocar capa' => 'bandas_import_replace_cover',
+		'trocar faixas' => 'bandas_import_replace_tracks',
 	);
 	$filler = $fillers[ mb_strtolower( bandas_import_field( $row, $map, 'fill' ) ) ] ?? null;
 	if ( $existing && $filler ) {
@@ -937,6 +938,24 @@ function bandas_import_replace_cover( $linha, $post, $row, $map ) {
 
 	$result['status'] = 'atualizado';
 	return $result + array( 'detalhe' => 'post ' . $post->ID . ': capa trocada' );
+}
+
+/** Troca a lista de faixas só se os nomes no cadastro ainda forem os que foram revisados. */
+function bandas_import_replace_tracks( $linha, $post, $row, $map ) {
+	$result  = array( 'linha' => $linha, 'titulo' => esc_html( $post->post_title ), 'status' => 'pulado' );
+	$current = api_normalize_album_tracklist( get_post_meta( $post->ID, 'tracklist', true ) );
+	$tracks  = json_decode( bandas_import_parse_tracklist( bandas_import_field( $row, $map, 'tracklist' ) ), true );
+	$names   = implode( '', array_column( $current, 'name' ) );
+
+	if ( ! $tracks || '' === $names || bandas_import_text_signature( $names ) !== bandas_import_field( $row, $map, 'old_text' ) ) {
+		return $result + array( 'detalhe' => 'as faixas do cadastro já são outras (post ' . $post->ID . ')' );
+	}
+
+	api_update_json_meta( $post->ID, 'tracklist', $tracks );
+	bandas_request_frontend_revalidate( $post->ID, array( '/album/' . $post->post_name ) );
+
+	$result['status'] = 'atualizado';
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ': ' . count( $tracks ) . ' faixas no lugar das ' . count( $current ) . ' anteriores' );
 }
 
 /** O que falta para um álbum poder ir ao ar. */
