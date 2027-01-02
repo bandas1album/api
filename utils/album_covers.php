@@ -113,7 +113,8 @@ add_action('api_cover_card_backfill', function () {
  */
 function api_album_list_playback($post_id) {
   $links = json_decode((string) get_post_meta($post_id, 'links', true), true);
-  $youtube = is_array($links) ? trim((string) ($links['youtube'] ?? '')) : '';
+  $link = fn($key) => is_array($links) ? trim((string) ($links[$key] ?? '')) : '';
+  $youtube = $link('youtube');
 
   $tracks = array_map(function ($track) {
     return array_filter([
@@ -127,7 +128,14 @@ function api_album_list_playback($post_id) {
     return [];
   }
 
-  return ['links' => ['youtube' => $youtube], 'tracklist' => $tracks];
+  return [
+    // Spotify e Deezer: o miniplayer oferece continuar o álbum no app.
+    'links' => ['youtube' => $youtube] + array_filter([
+      'spotify' => $link('spotify'),
+      'deezer' => $link('deezer'),
+    ]),
+    'tracklist' => $tracks,
+  ];
 }
 
 /**
