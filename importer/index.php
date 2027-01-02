@@ -791,6 +791,13 @@ function bandas_import_fill_album( $linha, $post, $row, $map ) {
 
 	$links = json_decode( (string) get_post_meta( $id, 'links', true ), true );
 	$links = is_array( $links ) ? $links : array();
+	// Pedaços de planilha que viraram "link" contam como vazios.
+	$valid_links = array_filter( $links, fn( $link ) => ! $link || preg_match( '#^https?://#i', (string) $link ) );
+	if ( count( $valid_links ) < count( $links ) ) {
+		$links = $valid_links;
+		api_update_json_meta( $id, 'links', $links );
+		$filled[] = 'links inválidos removidos';
+	}
 	$new_links = array_filter( json_decode( bandas_import_build_links( $row, $map ), true ) );
 	$missing_links = array_diff_key( $new_links, array_filter( $links ) );
 	if ( $missing_links ) {
@@ -906,16 +913,19 @@ function bandas_import_replace_video( $linha, $post, $row, $map ) {
 	$current = is_array( $links ) ? trim( (string) ( $links['youtube'] ?? '' ) ) : '';
 	$video = esc_url_raw( bandas_import_field( $row, $map, 'youtube' ) );
 
+	// "remover" tira o vídeo do álbum, para o player usar os vídeos de cada faixa.
+	$remove = 'remover' === strtolower( bandas_import_field( $row, $map, 'youtube' ) );
+
 	if ( ! $video || '' === $current || $current !== bandas_import_field( $row, $map, 'old_video' ) ) {
 		return $result + array( 'detalhe' => 'o vídeo do cadastro já é outro (post ' . $post->ID . ')' );
 	}
 
-	$links['youtube'] = $video;
+	$links['youtube'] = $remove ? null : $video;
 	api_update_json_meta( $post->ID, 'links', $links );
 	bandas_request_frontend_revalidate( $post->ID, array( '/album/' . $post->post_name ) );
 
 	$result['status'] = 'atualizado';
-	return $result + array( 'detalhe' => 'post ' . $post->ID . ': vídeo trocado' );
+	return $result + array( 'detalhe' => 'post ' . $post->ID . ( $remove ? ': vídeo do álbum removido' : ': vídeo trocado' ) );
 }
 
 /** Troca a capa só se o arquivo do cadastro ainda for o informado. A antiga continua na biblioteca. */
